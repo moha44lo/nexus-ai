@@ -57,6 +57,16 @@ test("experiment rows are considered without duplicate counting", () => {
   assert.equal(result.evidence.independentUnits, 1);
 });
 
+test("uncertain runs prevent a supported recommendation", () => {
+  const result = evaluateHypothesis({ id: "h1", evidence: [
+    research("r1", "c1", "supported_text_match", ["supports"]),
+    research("r2", "c2", "supported_text_match", ["supports"]),
+    research("r3", "c3", "needs_review")
+  ] });
+  assert.equal(result.recommendation, "needs_more_evidence");
+  assert.equal(result.evidence.uncertainUnits, 1);
+});
+
 test("snapshot preview is bounded and never changes statuses", () => {
   const snapshot = { hypotheses: [{ id: "h1", status: "open", evidence: [] }] };
   const result = evaluateCognitiveSnapshot(snapshot);
