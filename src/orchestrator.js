@@ -2,6 +2,7 @@ import { extractWorkersAIText } from "./model-output.js";
 import { inspectAnswer } from "./quality-control.js";
 import { EXTRA_AGENTS } from "./agent-catalog.js";
 import { formatRuntimeError } from "./runtime-errors.js";
+import { buildReasoningFrame, assessReasoningOutcome } from "./reasoning-engine.js";
 
 const META_MODEL = "@cf/zai-org/glm-5.3";
 const REVIEW_MODEL = "@cf/deepseek-ai/deepseek-v4-flash-0731";
@@ -74,10 +75,12 @@ async function runWithConcurrency(items, limit, worker) {
 }
 
 export async function runCrew(env, task, context = "", onAgent = async () => {}) {
+  const reasoningFrame = buildReasoningFrame(task);
   const shared = "Nutzeraufgabe:\n" + String(task).slice(0, 10000) +
+    "\n\nNEXUS Reasoning Frame (strukturierte Anforderungen, keine verborgene Gedankenkette):\n" + JSON.stringify(reasoningFrame) +
     (context ? "\n\nKontext und bereitgestellte Belege:\n" + String(context).slice(0, 7000) : "") +
     "\n\nWICHTIG: Du hast in diesem Lauf keine externen Websites, Dateien oder Konten geöffnet. Behaupte keine externe Recherche oder ausgeführten Aktionen. Fehlende Belege müssen als offen markiert werden.";
-  const started = new Date().toISOString();
+    const started = new Date().toISOString();
   const selectedRoles = selectRoles(task);
   const reports = await runWithConcurrency(selectedRoles, 6, async role => {
     await emit(onAgent, role.id, role.name, role.title, "running");
@@ -188,8 +191,10 @@ export async function runCrew(env, task, context = "", onAgent = async () => {})
     await emit(onAgent, "quality_gate", "Quality Gate", "Finale Qualitätsprüfung", "failed", quality.note);
   }
   const completedAgents = reports.filter(x => x.status === "completed").length;
+  const reasoningAssessment = assessReasoningOutcome(reasoningFrame, finalAnswer, reports);
   return {
     answer: finalAnswer,
+    reasoning: { frame: reasoningFrame, assessment: reasoningAssessment },
     agents: [...reports, ...(fallbackReport ? [fallbackReport] : []), ...improvementRounds.map(item => ({ agent: "improvement_" + item.round, name: "Evolution Loop", title: "Verbesserungsrunde " + item.round, status: item.verdict === "review_unavailable" ? "failed" : "completed", output: JSON.stringify(item) })),
       { agent: "quality_gate", name: "Quality Gate", title: "Finale Qualitätsprüfung", status: quality.score === null ? "failed" : "completed", output: JSON.stringify(quality) }],
     evolution: { rounds: improvementRounds, maxRounds: MAX_IMPROVEMENT_ROUNDS, agentsConfigured: AGENT_ROSTER.length, agentsSelected: selectedRoles.length, agentsCompleted: completedAgents, models: AGENT_ROSTER.map(({ id, name, model }) => ({ id, name, model })) },
