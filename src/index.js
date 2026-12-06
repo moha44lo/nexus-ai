@@ -1032,7 +1032,7 @@ export default {
         const relation = await createKnowledgeRelation(env.DB, await request.json());
         return json({ ok: true, relation }, 201);
       }
-      const knowledgeReviewMatch = url.pathname.match(/^\\/api\\/knowledge\\/relations\\/([a-zA-Z0-9_-]+)\\/review$/);
+      const knowledgeReviewMatch = url.pathname.match(/^\/api\/knowledge\/relations\/([a-zA-Z0-9_-]+)\/review$/);
       if (request.method === "POST" && knowledgeReviewMatch) {
         const body = await request.json();
         const relation = await reviewKnowledgeRelation(env.DB, decodeURIComponent(knowledgeReviewMatch[1]), body.status);
