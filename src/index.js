@@ -538,6 +538,7 @@ button,input,textarea,select{font-family:inherit}
   <section class="card wide-card" style="margin-top:15px">
    <div class="card-head"><h2>Quellen & Belege</h2><div><span id="researchSessionTag" class="tag">NO SESSION</span> <button id="researchReload" class="secondary" type="button" disabled>Gespeicherte Sitzung laden ↻</button></div></div>
    <div id="researchStatus" class="empty">Noch keine Recherche gestartet.</div>
+   <div id="researchSynthesis" class="list"></div>
    <div id="researchResults" class="list"></div>
   </section>
  </div>
@@ -599,10 +600,27 @@ function renderResearchSources(sources){
   body.append(title,meta,excerpt);row.append(body,link);host.appendChild(row);
  });
 }
+function renderResearchAnalysis(synthesis,audit,sources){
+ const host=$("researchSynthesis");host.innerHTML="";
+ if(synthesis?.summary){const summary=document.createElement("p");summary.className="muted";summary.textContent=synthesis.summary;host.appendChild(summary);}
+ const status=document.createElement("small");status.className="muted";status.textContent="KI-Analyse: "+(synthesis?.status||"unavailable")+" · Aussagen werden nur dann als textlich belegt markiert, wenn das Zitat im Quelltext vorkommt. Texttreffer beweisen nicht automatisch die Wahrheit.";host.appendChild(status);
+ const sourceById=new Map((sources||[]).map(source=>[source.id,source]));
+ (audit?.claims||[]).forEach(claim=>{
+  const card=document.createElement("article");card.className="list-row";card.style.display="block";
+  const heading=document.createElement("strong");heading.textContent=claim.text;
+  const tag=document.createElement("span");tag.className="tag";tag.textContent=claim.status;
+  const evidence=document.createElement("div");evidence.className="muted small";
+  (claim.evidence||[]).forEach(item=>{
+   const line=document.createElement("p");const source=sourceById.get(item.sourceId);line.textContent=(item.relation==="contradicts"?"Widerspruch · ":"Beleg · ")+(source?.title||item.sourceId||"Quelle")+" · "+item.status+(item.quote?" · „"+item.quote+"“":"");evidence.appendChild(line);
+  });
+  card.append(heading,tag,evidence);host.appendChild(card);
+ });
+ if(!(audit?.claims||[]).length&&!synthesis?.summary){const empty=document.createElement("p");empty.className="muted small";empty.textContent=synthesis?.reason||"Keine KI-Analyse verfügbar.";host.appendChild(empty);}
+}
 async function loadResearchSession(){
  if(!currentResearchId)return;
  const status=$("researchStatus");status.textContent="Gespeicherte Recherche wird geladen …";
- try{const data=await api("/api/research/"+encodeURIComponent(currentResearchId));renderResearchSources((data.registry?.sources||[]).map(source=>({...source,contentPreview:(source.content||"").slice(0,800)})));status.textContent="Gespeicherte Sitzung · "+(data.session?.query||"Recherche")+" · "+(data.registry?.sourceCount||0)+" Quellen";$("researchSessionTag").textContent=currentResearchId.slice(0,8).toUpperCase();}
+ try{const data=await api("/api/research/"+encodeURIComponent(currentResearchId));const sources=data.registry?.sources||[];renderResearchSources(sources.map(source=>({...source,contentPreview:(source.content||"").slice(0,800)})));renderResearchAnalysis(data.synthesis,data.audit,sources);status.textContent="Gespeicherte Sitzung · "+(data.session?.query||"Recherche")+" · "+(data.registry?.sourceCount||0)+" Quellen";$("researchSessionTag").textContent=currentResearchId.slice(0,8).toUpperCase();}
  catch(error){status.textContent="Laden fehlgeschlagen: "+error.message;}
 }
 $("researchForm").onsubmit=async event=>{
@@ -611,7 +629,7 @@ $("researchForm").onsubmit=async event=>{
  try{
   const data=await api("/api/research",{method:"POST",body:JSON.stringify({query,limit:Number($("researchLimit").value)})});
   currentResearchId=data.session.id;$("researchSessionTag").textContent=currentResearchId.slice(0,8).toUpperCase();$("researchReload").disabled=false;
-  renderResearchSources(data.sources||[]);status.textContent="Gespeichert · "+(data.sources||[]).length+" Quellen · Firecrawl-Credits: "+(data.creditsUsed??"nicht gemeldet")+". Eine KI-Zusammenfassung mit Claim-Prüfung folgt in einem späteren Ausbau.";
+  renderResearchSources(data.sources||[]);renderResearchAnalysis(data.synthesis,data.audit,data.sources||[]);status.textContent="Gespeichert · "+(data.sources||[]).length+" Quellen · Firecrawl-Credits: "+(data.creditsUsed??"nicht gemeldet")+". Belegstatus siehe Analyse."
  }catch(error){status.textContent="Recherche fehlgeschlagen: "+error.message;}
  finally{button.disabled=false;button.textContent="RECHERCHE STARTEN ↗";}
 };
@@ -1083,6 +1101,7 @@ export default {
               description: source.description || "", freshness: source.freshness,
               contentPreview: source.content.slice(0, 800)
             })),
+            synthesis: result.synthesis,
             audit: result.audit
           }, 201);
         } catch (error) {
