@@ -190,3 +190,33 @@ CREATE TABLE IF NOT EXISTS research_claims (
 );
 CREATE INDEX IF NOT EXISTS idx_research_claims_run_status ON research_claims(run_id, status);
 
+-- Knowledge graph: proposed edges require explicit review before they become trusted connections.
+CREATE TABLE IF NOT EXISTS knowledge_entities (
+  id TEXT PRIMARY KEY,
+  entity_type TEXT NOT NULL,
+  canonical_key TEXT NOT NULL,
+  label TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(entity_type, canonical_key)
+);
+CREATE INDEX IF NOT EXISTS idx_knowledge_entities_type ON knowledge_entities(entity_type, label);
+
+CREATE TABLE IF NOT EXISTS knowledge_relations (
+  id TEXT PRIMARY KEY,
+  from_entity_id TEXT NOT NULL,
+  predicate TEXT NOT NULL,
+  to_entity_id TEXT NOT NULL,
+  confidence REAL NOT NULL DEFAULT 0.5 CHECK (confidence >= 0 AND confidence <= 1),
+  status TEXT NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed', 'accepted', 'rejected')),
+  evidence_json TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(from_entity_id, predicate, to_entity_id),
+  FOREIGN KEY (from_entity_id) REFERENCES knowledge_entities(id) ON DELETE CASCADE,
+  FOREIGN KEY (to_entity_id) REFERENCES knowledge_entities(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_knowledge_relations_from ON knowledge_relations(from_entity_id, status);
+CREATE INDEX IF NOT EXISTS idx_knowledge_relations_to ON knowledge_relations(to_entity_id, status);
+
