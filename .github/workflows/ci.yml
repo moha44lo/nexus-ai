@@ -2,7 +2,7 @@ name: NEXUS CI
 
 on:
   push:
-    branches: ["main", "feat/**"]
+    branches: ["main", "feat/**", "nexus-**"]
   pull_request:
     branches: ["main"]
 

@@ -109,3 +109,99 @@ CREATE TABLE IF NOT EXISTS social_analytics (
   likes INTEGER NOT NULL DEFAULT 0, comments INTEGER NOT NULL DEFAULT 0, shares INTEGER NOT NULL DEFAULT 0,
   video_created_at TEXT, fetched_at TEXT NOT NULL
 );
+
+-- NEXUS Cognitive Core: functional self-model, evidence journal and bounded research records.
+CREATE TABLE IF NOT EXISTS cognitive_state (
+  id TEXT PRIMARY KEY, revision INTEGER NOT NULL DEFAULT 1,
+  self_model_json TEXT NOT NULL, world_model_json TEXT NOT NULL,
+  attention_json TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS cognitive_events (
+  id TEXT PRIMARY KEY, kind TEXT NOT NULL, payload_json TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_cognitive_events_created ON cognitive_events(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_cognitive_events_kind ON cognitive_events(kind, created_at DESC);
+CREATE TABLE IF NOT EXISTS cognitive_hypotheses (
+  id TEXT PRIMARY KEY, question TEXT NOT NULL, hypothesis TEXT NOT NULL,
+  confidence REAL NOT NULL DEFAULT 0.5 CHECK (confidence >= 0 AND confidence <= 1),
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'supported', 'contradicted', 'inconclusive', 'archived')),
+  evidence_json TEXT NOT NULL DEFAULT '[]', created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_cognitive_hypotheses_updated ON cognitive_hypotheses(updated_at DESC);
+CREATE TABLE IF NOT EXISTS cognitive_experiments (
+  id TEXT PRIMARY KEY, hypothesis_id TEXT NOT NULL, title TEXT NOT NULL,
+  mode TEXT NOT NULL CHECK (mode IN ('thought_experiment', 'offline_analysis', 'local_simulation')),
+  design TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed', 'running', 'completed', 'failed', 'review_required')),
+  result_json TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+  FOREIGN KEY (hypothesis_id) REFERENCES cognitive_hypotheses(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_cognitive_experiments_updated ON cognitive_experiments(updated_at DESC);
+CREATE TABLE IF NOT EXISTS cognitive_improvement_proposals (
+  id TEXT PRIMARY KEY, title TEXT NOT NULL,
+  area TEXT NOT NULL CHECK (area IN ('prompt', 'orchestration', 'memory', 'evaluation')),
+  rationale TEXT NOT NULL, proposed_change TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed', 'approved_for_human_implementation', 'rejected')),
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_cognitive_improvements_updated ON cognitive_improvements(updated_at DESC);
+
+
+-- NEXUS Research Engine: durable source provenance and claim audit snapshots.
+CREATE TABLE IF NOT EXISTS research_sessions (
+  id TEXT PRIMARY KEY,
+  query TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'saved' CHECK (status IN ('saved', 'review_required', 'archived')),
+  source_count INTEGER NOT NULL DEFAULT 0,
+  claim_count INTEGER NOT NULL DEFAULT 0,
+  synthesis_status TEXT NOT NULL DEFAULT 'unavailable',
+  summary TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_research_sessions_updated ON research_sessions(updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS research_sources (
+  id TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL,
+  original_id TEXT NOT NULL,
+  canonical_url TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  domain TEXT NOT NULL DEFAULT '',
+  source_type TEXT NOT NULL DEFAULT 'unknown',
+  fetched_at TEXT,
+  published_at TEXT,
+  freshness TEXT NOT NULL DEFAULT 'unknown',
+  content TEXT NOT NULL DEFAULT '',
+  content_truncated INTEGER NOT NULL DEFAULT 0 CHECK (content_truncated IN (0, 1)),
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (session_id) REFERENCES research_sessions(id) ON DELETE CASCADE,
+  UNIQUE(session_id, canonical_url),
+  UNIQUE(session_id, original_id)
+);
+CREATE INDEX IF NOT EXISTS idx_research_sources_session ON research_sources(session_id, created_at);
+
+CREATE TABLE IF NOT EXISTS research_claims (
+  id TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL,
+  original_id TEXT NOT NULL,
+  claim_text TEXT NOT NULL,
+  audit_status TEXT NOT NULL DEFAULT 'unsupported',
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (session_id) REFERENCES research_sessions(id) ON DELETE CASCADE,
+  UNIQUE(session_id, original_id)
+);
+CREATE INDEX IF NOT EXISTS idx_research_claims_session ON research_claims(session_id);
+
+CREATE TABLE IF NOT EXISTS research_claim_evidence (
+  id TEXT PRIMARY KEY,
+  claim_id TEXT NOT NULL,
+  source_id TEXT NOT NULL,
+  relation TEXT NOT NULL CHECK (relation IN ('supports', 'contradicts')),
+  quote TEXT NOT NULL DEFAULT '',
+  verification_status TEXT NOT NULL DEFAULT 'needs_review',
+  FOREIGN KEY (claim_id) REFERENCES research_claims(id) ON DELETE CASCADE,
+  FOREIGN KEY (source_id) REFERENCES research_sources(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_research_evidence_claim ON research_claim_evidence(claim_id);
+CREATE INDEX IF NOT EXISTS idx_research_evidence_source ON research_claim_evidence(source_id);
