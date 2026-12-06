@@ -1,7 +1,7 @@
 const RISK_PATTERNS = [
   ["financial", /zahlung|kauf|überweisung|investier|trade|buy|purchase|payment|transfer/i],
   ["account_change", /konto ändern|passwort|zugangsdaten|account settings|delete account|kündige.*vertrag/i],
-  ["external_communication", /email senden|nachricht senden|posten|veröffentlichen|publish|send message/i],
+  ["external_communication", /email.*send\w*|send\w*.*email|nachricht.*send\w*|send\w*.*nachricht|post\w*|veröffentlich\w*|publish\w*/i],
   ["destructive", /löschen|überschreiben|entfernen|destroy|wipe|delete files/i],
   ["security_sensitive", /umgehen|exploit|malware|credential|captcha|security control/i]
 ];
