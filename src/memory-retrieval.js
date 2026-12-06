@@ -1,7 +1,7 @@
 const STOP_WORDS = new Set(["aber","auch","eine","einer","eines","einem","einen","dass","diese","dieser","dieses","oder","über","unter","wird","werden","sein","seine","sind","nicht","sich","mit","für","von","und","the","this","that","with","from","have","will"]);
 
 export function rankApprovedMemories(task, rows = [], limit = 8) {
-  const terms = [...new Set(String(task).toLocaleLowerCase("de").match(/[\\p{L}\\p{N}]{4,}/gu) || [])]
+  const terms = [...new Set(String(task).toLocaleLowerCase("de").match(/[\p{L}\p{N}]{4,}/gu) || [])]
     .filter(word => !STOP_WORDS.has(word));
   if (!terms.length) return [];
   return rows.map(row => {
