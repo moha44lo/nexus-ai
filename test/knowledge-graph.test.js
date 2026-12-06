@@ -71,7 +71,7 @@ test("rejects self loops, invalid predicates and missing entities", async () => 
   const a=await createKnowledgeEntity(db,{entityType:"concept",label:"Memory"});
   await assert.rejects(()=>createKnowledgeRelation(db,{fromEntityId:a.id,toEntityId:a.id,predicate:"relates_to"}),/different entity/);
   await assert.rejects(()=>createKnowledgeRelation(db,{fromEntityId:a.id,toEntityId:"missing",predicate:"relates_to"}),/must exist/);
-  await assert.rejects(()=>createKnowledgeRelation(db,{fromEntityId:a.id,toEntityId:"other",predicate:"bad predicate"}),/predicate/);
+  await assert.rejects(()=>createKnowledgeRelation(db,{fromEntityId:a.id,toEntityId:"other",predicate:"bad/predicate"}),/predicate/);
 });
 
 test("lists entities with a bounded limit", async () => {
