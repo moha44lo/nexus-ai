@@ -29,6 +29,7 @@ test("searches through the documented v2 endpoint and bounds result count", asyn
   assert.equal(body.limit, 5);
   assert.deepEqual(body.sources, [{ type:"web" }]);
   assert.deepEqual(body.scrapeOptions.formats, ["markdown"]);
+  assert.equal(body.scrapeOptions.checkPromptInjection, true);
   assert.equal(result.sources.length, 1);
   assert.equal(result.sources[0].content, "Workers docs content");
   assert.equal(result.sources[0].providerMetadata.statusCode, 200);
