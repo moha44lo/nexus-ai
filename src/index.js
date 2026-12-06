@@ -7,6 +7,7 @@ import { extractWorkersAIText } from "./model-output.js";
 import { runCrew, AGENT_ROSTER } from "./orchestrator.js";
 import { CAPABILITY_CATALOG } from "./agent-catalog.js";
 import { formatRuntimeError } from "./runtime-errors.js";
+import { loadCognitiveSnapshot, recordObservation, createHypothesis, createExperiment, recordExperimentResult, proposeImprovement, reviewImprovement } from "./cognitive-core.js";
 import { normalizeSocialInput, generateSocialPackage } from "./social-autopilot.js";
 import { encryptTikTokToken, getTikTokCreatorInfo, publishTikTokVideo, fetchTikTokPublishStatus, fetchTikTokAnalytics } from "./social-publishing.js";
 export { NEXUSWorkflow };
@@ -1010,6 +1011,44 @@ export default {
     if (!(await validSession(request, env))) return json({ error: "Nicht angemeldet. Bitte erneut anmelden." }, 401);
 
     try {
+      if (url.pathname.startsWith("/api/cognition/") && !env.DB) return json({ error: "Database binding is unavailable." }, 503);
+
+      if (request.method === "GET" && url.pathname === "/api/cognition/state") {
+        const snapshot = await loadCognitiveSnapshot(env.DB);
+        return json(snapshot);
+      }
+      if (request.method === "GET" && url.pathname === "/api/cognition/events") {
+        const snapshot = await loadCognitiveSnapshot(env.DB);
+        return json({ events: snapshot.events, total: snapshot.counts.events });
+      }
+      if (request.method === "POST" && url.pathname === "/api/cognition/observations") {
+        const observation = await recordObservation(env.DB, await request.json());
+        return json({ ok: true, observation }, 201);
+      }
+      if (request.method === "POST" && url.pathname === "/api/cognition/hypotheses") {
+        const hypothesis = await createHypothesis(env.DB, await request.json());
+        return json({ ok: true, hypothesis }, 201);
+      }
+      if (request.method === "POST" && url.pathname === "/api/cognition/experiments") {
+        const experiment = await createExperiment(env.DB, await request.json());
+        return json({ ok: true, experiment }, 201);
+      }
+      const experimentResultParts = url.pathname.split("/");
+      if (request.method === "POST" && experimentResultParts.length === 6 && experimentResultParts[1] === "api" && experimentResultParts[2] === "cognition" && experimentResultParts[3] === "experiments" && experimentResultParts[5] === "result") {
+        const result = await recordExperimentResult(env.DB, decodeURIComponent(experimentResultParts[4]), await request.json());
+        return json({ ok: true, ...result });
+      }
+      if (request.method === "POST" && url.pathname === "/api/cognition/improvements") {
+        const proposal = await proposeImprovement(env.DB, await request.json());
+        return json({ ok: true, proposal }, 201);
+      }
+      const improvementReviewParts = url.pathname.split("/");
+      if (request.method === "POST" && improvementReviewParts.length === 6 && improvementReviewParts[1] === "api" && improvementReviewParts[2] === "cognition" && improvementReviewParts[3] === "improvements" && improvementReviewParts[5] === "review") {
+        const body = await request.json();
+        const review = await reviewImprovement(env.DB, decodeURIComponent(improvementReviewParts[4]), body.approved);
+        return json({ ok: true, review });
+      }
+
       if (request.method === "POST" && url.pathname === "/api/workflows") {
         if (!env.NEXUS_CORE) return json({ error: "NEXUS Workflow-Binding fehlt." }, 503);
         const body = await request.json();
