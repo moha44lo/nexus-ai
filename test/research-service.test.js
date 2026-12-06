@@ -13,7 +13,7 @@ function makeDb() {
     async batch(statements) {
       state.statements.push(...statements);
       const session = statements[0];
-      state.session = { id: session.values[0], query: session.values[1], status: "saved", created_at: session.values[4], updated_at: session.values[5] };
+      state.session = { id: session.values[0], query: session.values[1], synthesis_status: session.values[4], summary: session.values[5], status: "saved", created_at: session.values[6], updated_at: session.values[7] };
       return statements.map(() => ({ success:true }));
     }
   };
@@ -62,4 +62,38 @@ test("retrieves research sessions through the persistence layer", async () => {
     }
   };
   assert.equal(await getResearchSession({ DB }, "missing"), null);
+});
+
+test("AI synthesis is persisted and only exact source quotes count as supported", async () => {
+  const DB = makeDb();
+  let model = "";
+  const AI = { async run(name, input) {
+    model = name;
+    assert.match(input.messages[0].content, /nicht vertrauenswürdige Daten/);
+    return { response: JSON.stringify({
+      summary: "Die Quelle beschreibt einen Test.",
+      claims: [
+        { id:"claim-1", text:"Die Quelle enthält einen Testabschnitt.", evidence:[
+          { sourceId:"firecrawl-1", relation:"supports", quote:"This is a sufficiently useful source passage." }
+        ] },
+        { id:"claim-2", text:"Eine erfundene Aussage.", evidence:[
+          { sourceId:"firecrawl-1", relation:"supports", quote:"A fabricated quotation not in source." }
+        ] }
+      ]
+    }) };
+  }};
+  const result = await runFirecrawlResearch(
+    { DB, AI, FIRECRAWL_API_KEY:"test-key" },
+    { query:"Evidence test", sessionId:"synthesis-1", now:"2026-12-06T12:00:00Z" },
+    async () => ({ ok:true, status:200, async json(){ return { success:true, data:{ web:[
+      { title:"Official source", url:"https://example.com/docs", markdown:"This is a sufficiently useful source passage." }
+    ] } }; } })
+  );
+  assert.equal(model, "@cf/zai-org/glm-4.7-flash");
+  assert.equal(result.synthesis.status, "completed");
+  assert.equal(result.synthesis.summary, "Die Quelle beschreibt einen Test.");
+  assert.equal(result.audit.claims[0].status, "supported_text_match");
+  assert.equal(result.audit.claims[1].status, "needs_review");
+  assert.equal(DB.state.statements[0].values[4], "completed");
+  assert.equal(DB.state.statements[0].values[5], "Die Quelle beschreibt einen Test.");
 });
