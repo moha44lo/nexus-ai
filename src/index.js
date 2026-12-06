@@ -8,7 +8,8 @@ import { runCrew, AGENT_ROSTER } from "./orchestrator.js";
 import { CAPABILITY_CATALOG } from "./agent-catalog.js";
 import { formatRuntimeError } from "./runtime-errors.js";
 import { analyzeLearningGaps } from "./learning-controller.js";
-import { evaluateCognitiveSnapshot } from "./evaluation-engine.js";
+import { evaluateCognitiveSnapshot, evaluateHypothesis } from "./evaluation-engine.js";
+import { recordEvaluationReview, listEvaluationReviews } from "./evaluation-ledger.js";
 import { loadCognitiveSnapshot, recordObservation, createHypothesis, createExperiment, recordExperimentResult, proposeImprovement, reviewImprovement, attachResearchToHypothesis } from "./cognitive-core.js";
 import { retrieveCognitiveContext } from "./cognitive-retrieval.js";
 import { saveResearchRun, getResearchRun, listResearchRuns } from "./research-store.js";
@@ -1088,6 +1089,24 @@ export default {
       if (request.method === "GET" && url.pathname === "/api/cognition/state") {
         const snapshot = await loadCognitiveSnapshot(env.DB);
         return json(snapshot);
+      }
+      if (request.method === "GET" && url.pathname === "/api/cognition/evaluation/reviews") {
+        const reviews = await listEvaluationReviews(env.DB, { limit: url.searchParams.get("limit") });
+        return json({ reviews });
+      }
+      if (request.method === "POST" && url.pathname === "/api/cognition/evaluation/reviews") {
+        const body = await request.json().catch(() => ({}));
+        const hypothesisId = String(body.hypothesisId || "").trim();
+        if (!hypothesisId) return json({ error: "hypothesisId fehlt." }, 400);
+        const row = await env.DB.prepare("SELECT id, question, hypothesis, confidence, status, evidence_json FROM cognitive_hypotheses WHERE id = ?").bind(hypothesisId).first();
+        if (!row) return json({ error: "Hypothese nicht gefunden." }, 404);
+        const snapshot = await loadCognitiveSnapshot(env.DB);
+        let evidence = [];
+        try { evidence = JSON.parse(row.evidence_json || "[]"); } catch {}
+        const hypothesis = { id: row.id, question: row.question, hypothesis: row.hypothesis, confidence: row.confidence, status: row.status, evidence };
+        const evaluation = evaluateHypothesis(hypothesis, snapshot.experiments);
+        const review = await recordEvaluationReview(env.DB, { hypothesisId, decision: body.decision, note: body.note, evaluation });
+        return json({ ok: true, review, hypothesisStatusChanged: false }, 201);
       }
       if (request.method === "GET" && url.pathname === "/api/cognition/evaluation/preview") {
         const snapshot = await loadCognitiveSnapshot(env.DB);
