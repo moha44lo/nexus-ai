@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createInitialSelfModel, normalizeObservation, normalizeHypothesis, normalizeExperiment, normalizeImprovementProposal } from "../src/cognitive-core.js";
+import { createInitialSelfModel, normalizeObservation, normalizeHypothesis, normalizeExperiment, normalizeImprovementProposal, normalizeResearchEvidence } from "../src/cognitive-core.js";
 
 test("self model states limits and does not claim consciousness", () => {
   const model = createInitialSelfModel();
@@ -31,4 +31,22 @@ test("improvement proposals are proposals, never self-applied changes", () => {
   const item = normalizeImprovementProposal({ title: "Besseres Evaluationsset", area: "evaluation", rationale: "Mehr Randfälle testen.", proposedChange: "Ein versioniertes Testszenario ergänzen." });
   assert.equal(item.status, "proposed");
   assert.throws(() => normalizeImprovementProposal({ title: "x", area: "code_execution", rationale: "x", proposedChange: "x" }), /Verbesserungsbereich/);
+});
+
+test("research evidence is normalized with provenance and never auto-promotes a hypothesis", () => {
+  const evidence = normalizeResearchEvidence({
+    id: "run-42",
+    status: "review_required",
+    claims: [{
+      id: "claim-1",
+      text: "Aussage aus Recherche",
+      status: "supported",
+      evidence: [{ sourceId: "source-1", relation: "supports", quote: "Originalzitat" }]
+    }]
+  });
+  assert.equal(evidence.length, 1);
+  assert.equal(evidence[0].researchRunId, "run-42");
+  assert.equal(evidence[0].evidence[0].sourceId, "source-1");
+  assert.equal(evidence[0].evidence[0].relation, "supports");
+  assert.throws(() => normalizeResearchEvidence({ id: "run-empty", claims: [] }), /Research-Lauf fehlt|Unbenannte/);
 });
