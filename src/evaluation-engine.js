@@ -76,7 +76,7 @@ export function evaluateHypothesis(hypothesis = {}, experiments = []) {
   const supporting = rows.filter(unit => unit.supports && !unit.contradicts && !unit.uncertain).length;
   const contradicting = rows.filter(unit => unit.contradicts && !unit.supports && !unit.uncertain).length;
   const mixed = rows.filter(unit => unit.supports && unit.contradicts).length;
-  const uncertain = rows.filter(unit => unit.uncertain && !unit.supports && !unit.contradicts).length;
+  const uncertain = rows.filter(unit => unit.uncertain).length;
   let recommendation = "inconclusive";
   let rationale = "Es liegen noch keine auswertbaren Belege mit klarer Richtung vor.";
 
@@ -115,7 +115,8 @@ export function evaluateHypothesis(hypothesis = {}, experiments = []) {
     },
     limitations: [
       "Eine textliche Übereinstimmung beweist nicht die Wahrheit einer Aussage.",
-      "Mehrere Claims aus demselben Research-Lauf zählen als eine unabhängige Belegeinheit.",
+      "Mehrere Claims aus demselben Research-Lauf zählen als eine Belegeinheit.",
+      "Unterschiedliche Research-Läufe können dieselben Quellen verwenden; echte Quellenunabhängigkeit ist damit nicht garantiert.",
       "Quellenqualität und methodische Verzerrungen benötigen weiterhin menschliche Prüfung.",
       "Die Empfehlung ändert den gespeicherten Hypothesenstatus nicht."
     ]
