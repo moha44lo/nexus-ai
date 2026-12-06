@@ -42,7 +42,7 @@ export function evaluateHypothesis(hypothesis = {}, experiments = []) {
         addSignal(unit, "supports", { researchRunId, claimId: clean(item.claimId, 100), status: "conflicted" });
         addSignal(unit, "contradicts", { researchRunId, claimId: clean(item.claimId, 100), status: "conflicted" });
       } else {
-        addSignal(unit, signal, { researchRunId, claimId: clean(item.claimId, 100), status });
+        addSignal(unit, signal, { researchRunId, claimId: clean(item.claimId, 100), status: clean(item.auditStatus, 80) });
       }
       const relations = Array.isArray(item.evidence) ? item.evidence : [];
       if (signal === "supports" || signal === "contradicts") {
