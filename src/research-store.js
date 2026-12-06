@@ -27,7 +27,7 @@ export async function persistResearchSnapshot(db, input = {}) {
   const registry = input.registry || { sources: [] };
   const audit = input.audit || { claims: [] };
   const sources = Array.isArray(registry.sources) ? registry.sources.slice(0, 30) : [];
-  const claims = Array.isArray(audit.claims) ? audit.claims.slice(0, 100) : [];
+  const claims = Array.isArray(audit.claims) ? audit.claims.slice(0, 20) : [];
   const now = new Date(input.now || Date.now()).toISOString();
   const statements = [
     db.prepare(`INSERT INTO research_sessions (id, query, status, source_count, claim_count, created_at, updated_at)
