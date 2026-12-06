@@ -10,6 +10,7 @@ import { formatRuntimeError } from "./runtime-errors.js";
 import { loadCognitiveSnapshot, recordObservation, createHypothesis, createExperiment, recordExperimentResult, proposeImprovement, reviewImprovement } from "./cognitive-core.js";
 import { retrieveCognitiveContext } from "./cognitive-retrieval.js";
 import { saveResearchRun, getResearchRun, listResearchRuns } from "./research-store.js";
+import { runLiveResearch } from "./research-live.js";
 import { normalizeSocialInput, generateSocialPackage } from "./social-autopilot.js";
 import { encryptTikTokToken, getTikTokCreatorInfo, publishTikTokVideo, fetchTikTokPublishStatus, fetchTikTokAnalytics } from "./social-publishing.js";
 export { NEXUSWorkflow };
@@ -1014,6 +1015,26 @@ export default {
 
     try {
       if (url.pathname.startsWith("/api/research") && !env.DB) return json({ error: "Database binding is unavailable." }, 503);
+      if (request.method === "POST" && url.pathname === "/api/research/live") {
+        if (!env.AI?.run) return json({ error: "Workers AI ist nicht verfügbar." }, 503);
+        const body = await request.json();
+        const query = String(body.query || "").trim().slice(0, 1000);
+        if (query.length < 4) return json({ error: "Bitte gib eine Recherchefrage mit mindestens vier Zeichen ein." }, 400);
+        const research = await runLiveResearch({
+          query,
+          apiKey: env.FIRECRAWL_API_KEY,
+          ai: messages => askAI(env, messages, 3000),
+          limit: body.limit
+        });
+        const summary = [research.summary, ...(research.findings || []).map(item => "- " + item)].filter(Boolean).join("\\n\\n");
+        const saved = await saveResearchRun(env.DB, {
+          ...research,
+          summary,
+          sources: research.registry.sources,
+          claims: research.audit.claims
+        });
+        return json({ ok: true, research: { ...research, persistence: saved } }, 201);
+      }
 
       if (request.method === "GET" && url.pathname === "/api/research") {
         const runs = await listResearchRuns(env.DB, { limit: url.searchParams.get("limit") });
