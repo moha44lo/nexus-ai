@@ -9,6 +9,7 @@ import { CAPABILITY_CATALOG } from "./agent-catalog.js";
 import { formatRuntimeError } from "./runtime-errors.js";
 import { loadCognitiveSnapshot, recordObservation, createHypothesis, createExperiment, recordExperimentResult, proposeImprovement, reviewImprovement } from "./cognitive-core.js";
 import { retrieveCognitiveContext } from "./cognitive-retrieval.js";
+import { runFirecrawlResearch, getResearchSession } from "./research-service.js";
 import { normalizeSocialInput, generateSocialPackage } from "./social-autopilot.js";
 import { encryptTikTokToken, getTikTokCreatorInfo, publishTikTokVideo, fetchTikTokPublishStatus, fetchTikTokAnalytics } from "./social-publishing.js";
 export { NEXUSWorkflow };
@@ -1012,6 +1013,40 @@ export default {
     if (!(await validSession(request, env))) return json({ error: "Nicht angemeldet. Bitte erneut anmelden." }, 401);
 
     try {
+      if (url.pathname.startsWith("/api/research") && !env.DB) return json({ error: "Database binding is unavailable." }, 503);
+
+      if (request.method === "POST" && url.pathname === "/api/research") {
+        const body = await request.json();
+        const query = String(body.query || "").trim().slice(0, 500);
+        if (!query) return json({ error: "Recherchefrage fehlt." }, 400);
+        try {
+          const result = await runFirecrawlResearch(env, { query, limit: body.limit });
+          return json({
+            ok: true,
+            session: result.session,
+            provider: result.provider,
+            creditsUsed: result.creditsUsed,
+            sources: result.registry.sources.map(source => ({
+              id: source.id, title: source.title, url: source.url, domain: source.domain,
+              description: source.description || "", freshness: source.freshness,
+              contentPreview: source.content.slice(0, 800)
+            })),
+            audit: result.audit
+          }, 201);
+        } catch (error) {
+          const status = error.code === "FIRECRAWL_NOT_CONFIGURED" ? 503 : error.status === 429 ? 429 : 502;
+          return json({ error: safeError(error), code: error.code || "RESEARCH_FAILED" }, status);
+        }
+      }
+
+      const researchParts = url.pathname.split("/");
+      if (request.method === "GET" && researchParts.length === 4 && researchParts[1] === "api" && researchParts[2] === "research") {
+        const sessionId = decodeURIComponent(researchParts[3]);
+        const snapshot = await getResearchSession(env, sessionId);
+        if (!snapshot) return json({ error: "Recherche-Sitzung nicht gefunden." }, 404);
+        return json(snapshot);
+      }
+
       if (url.pathname.startsWith("/api/cognition/") && !env.DB) return json({ error: "Database binding is unavailable." }, 503);
 
       if (request.method === "GET" && url.pathname === "/api/cognition/state") {
