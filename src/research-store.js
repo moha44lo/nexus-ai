@@ -60,7 +60,7 @@ export async function persistResearchSnapshot(db, input = {}) {
       VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET claim_text=excluded.claim_text, audit_status=excluded.audit_status`)
       .bind(claimId, sessionId, originalId, safeText(claim.text, 1000), safeText(claim.status, 60) || "unsupported", now));
-    for (let index = 0; index < (Array.isArray(claim.evidence) ? claim.evidence.length : 0) && index < 20; index++) {
+    for (let index = 0; index < (Array.isArray(claim.evidence) ? claim.evidence.length : 0) && index < 2; index++) {
       const evidence = claim.evidence[index];
       const sourceId = sourceIds.get(String(evidence.sourceId));
       if (!sourceId) continue;
