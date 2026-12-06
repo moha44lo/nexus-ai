@@ -1029,7 +1029,7 @@ export default {
         });
         return json({ ok: true, research: result }, 201);
       }
-      const researchRunMatch = url.pathname.match(/^\\/api\\/research\\/([a-zA-Z0-9_-]+)$/);
+      const researchRunMatch = url.pathname.match(/^\/api\/research\/([a-zA-Z0-9_-]+)$/);
       if (request.method === "GET" && researchRunMatch) {
         const run = await getResearchRun(env.DB, decodeURIComponent(researchRunMatch[1]));
         return run ? json({ run }) : json({ error: "Research run not found." }, 404);
