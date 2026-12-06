@@ -48,5 +48,6 @@ test("research evidence is normalized with provenance and never auto-promotes a 
   assert.equal(evidence[0].researchRunId, "run-42");
   assert.equal(evidence[0].evidence[0].sourceId, "source-1");
   assert.equal(evidence[0].evidence[0].relation, "supports");
-  assert.deepEqual(normalizeResearchEvidence({ id: "run-empty", claims: [] }), []);\n  assert.throws(() => normalizeResearchEvidence({ claims: [] }), /Research-Lauf fehlt/);
+  assert.deepEqual(normalizeResearchEvidence({ id: "run-empty", claims: [] }), []);
+  assert.throws(() => normalizeResearchEvidence({ claims: [] }), /Research-Lauf fehlt/);
 });
