@@ -12,7 +12,7 @@ test("observation normalization validates source and confidence", () => {
   const item = normalizeObservation({ content: "Messwert aufgenommen", source: "research", confidence: 0.8 });
   assert.equal(item.source, "research");
   assert.equal(item.confidence, 0.8);
-  assert.throws(() => normalizeObservation({ content: "x", source: "unknown" }), /Quelle/);
+  assert.throws(() => normalizeObservation({ content: "x", source: "unknown" }), /quelle/i);
   assert.throws(() => normalizeObservation({ content: "x", confidence: 1.1 }), /Konfidenz/);
 });
 test("hypothesis requires a question and a hypothesis", () => {
