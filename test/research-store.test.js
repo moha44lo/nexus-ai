@@ -35,7 +35,7 @@ test("persists session, sources, claims and only evidence linked to known source
   });
   assert.equal(result.savedSources, 1);
   assert.equal(result.savedClaims, 1);
-  assert.equal(db.calls.length, 3);
+  assert.equal(db.calls.length, 4);
   assert.ok(db.calls.some(call => call.sql.includes("INSERT INTO research_sessions")));
   assert.ok(db.calls.some(call => call.sql.includes("INSERT INTO research_sources")));
   assert.ok(db.calls.some(call => call.sql.includes("INSERT INTO research_claim_evidence")));
