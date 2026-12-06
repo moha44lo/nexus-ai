@@ -220,3 +220,19 @@ CREATE TABLE IF NOT EXISTS knowledge_relations (
 CREATE INDEX IF NOT EXISTS idx_knowledge_relations_from ON knowledge_relations(from_entity_id, status);
 CREATE INDEX IF NOT EXISTS idx_knowledge_relations_to ON knowledge_relations(to_entity_id, status);
 
+
+-- Human-reviewed evaluation decisions. Recommendations are snapshots, not automatic state changes.
+CREATE TABLE IF NOT EXISTS cognitive_evaluation_reviews (
+  id TEXT PRIMARY KEY,
+  hypothesis_id TEXT NOT NULL,
+  decision TEXT NOT NULL CHECK (decision IN ('accept', 'reject', 'defer')),
+  recommendation TEXT NOT NULL,
+  rationale TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT '',
+  evaluation_json TEXT NOT NULL,
+  reviewer TEXT NOT NULL DEFAULT 'authenticated_user',
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (hypothesis_id) REFERENCES cognitive_hypotheses(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_cognitive_evaluation_reviews_hypothesis ON cognitive_evaluation_reviews(hypothesis_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_cognitive_evaluation_reviews_created ON cognitive_evaluation_reviews(created_at DESC);
