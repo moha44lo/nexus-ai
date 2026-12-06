@@ -144,4 +144,4 @@ CREATE TABLE IF NOT EXISTS cognitive_improvement_proposals (
   status TEXT NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed', 'approved_for_human_implementation', 'rejected')),
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_cognitive_improvements_updated ON cognitive_improvements(updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_cognitive_improvements_updated ON cognitive_improvement_proposals(updated_at DESC);
