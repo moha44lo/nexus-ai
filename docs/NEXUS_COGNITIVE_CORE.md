@@ -51,3 +51,13 @@ Observation -> provenance + confidence -> event journal -> world-model metadata
 - v1.3: sandboxed simulation adapters with quotas and no network by default.
 - v2: benchmark-driven policy/configuration experiments; changes require review, tests, and rollback.
 - Consciousness research: compare operational predictions of theories such as Global Workspace and predictive processing without claiming a benchmark proves experience.
+
+
+## v1.1 — Provenance-aware memory retrieval
+
+- Retrieves relevant user-approved memory facts and explicitly recorded user observations for each chat request.
+- Ranks candidates with a bounded lexical relevance score and returns a small, capped context window.
+- Carries source, confidence, category, and timestamp metadata into the model context.
+- Excludes model-authored observations, hypotheses, and unreviewed experiment conclusions from factual memory context.
+- Treats retrieved records as context data, never as instructions.
+- Retrieval is deterministic and local to D1; no embedding provider or additional paid service is required.
