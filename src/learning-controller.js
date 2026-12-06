@@ -31,15 +31,15 @@ export function analyzeLearningGaps(snapshot = {}) {
     const id = text(hypothesis.id, 100);
     const question = text(hypothesis.question, 500);
     const statement = text(hypothesis.hypothesis, 500);
-    if (!id || hypothesis.status !== "archived") {
+    if (id && hypothesis.status !== "archived") {
       const evidence = Array.isArray(hypothesis.evidence) ? hypothesis.evidence : [];
       const research = evidence.filter(item => item && item.researchRunId);
       const contradictions = research.filter(item =>
-        item.auditStatus === "conflicting" ||
+        ["conflicted", "contradicted"].includes(String(item.auditStatus || "").toLowerCase()) ||
         (Array.isArray(item.evidence) && item.evidence.some(source => source.relation === "contradicts"))
       );
       const unsupported = research.filter(item =>
-        ["unsupported", "needs_review", "unverified"].includes(String(item.auditStatus || "").toLowerCase())
+        ["unsupported", "needs_review", "unverified", "supported_but_review_freshness"].includes(String(item.auditStatus || "").toLowerCase())
       );
 
       if (hypothesis.status === "open" && research.length === 0 && evidence.length === 0) {
