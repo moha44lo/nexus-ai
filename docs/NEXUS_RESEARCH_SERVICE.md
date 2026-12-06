@@ -19,3 +19,14 @@ The authenticated `GET /api/research/:id` endpoint retrieves a previously stored
 - A session is persisted only after the Firecrawl search and normalization complete.
 - The current version does not generate a prose synthesis or claim extraction. It returns source material for transparent review first.
 - Firecrawl credits may be consumed by search and result-page scraping. The provider adapter limits results to five and requests cached content by default.
+
+
+## D1 migration
+
+The repository includes `migrations/0001_research_engine.sql`. After this PR is merged and before the Research Engine is used in production, apply the migration to the configured Cloudflare D1 database:
+
+```sh
+npx wrangler d1 migrations apply nexus --remote
+```
+
+This is a separate database operation; a Worker deploy or `wrangler deploy --dry-run` does not apply D1 migrations. The migration uses `CREATE TABLE IF NOT EXISTS` and is safe to re-run for these new tables. Do not apply it against production until the PR has been reviewed and the target database has been confirmed.
