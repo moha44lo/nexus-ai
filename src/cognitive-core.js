@@ -170,3 +170,41 @@ export async function reviewImprovement(db, proposalId, approved) {
   await appendEvent(db, "improvement.reviewed", { proposalId: String(proposalId), status });
   return { id: String(proposalId), status };
 }
+
+
+export function normalizeResearchEvidence(run) {
+  if (!run || typeof run !== "object" || !String(run.id || "").trim()) throw new Error("Research-Lauf fehlt.");
+  const claims = Array.isArray(run.claims) ? run.claims : Array.isArray(run.audit?.claims) ? run.audit.claims : [];
+  return claims.slice(0, MAX_EVIDENCE).map(claim => ({
+    researchRunId: String(run.id).slice(0, 100),
+    claimId: String(claim.id || "").slice(0, 100),
+    claim: boundedText(claim.text || "Unbenannte Aussage", "Research-Aussage", 500),
+    auditStatus: String(claim.status || "needs_review").slice(0, 60),
+    evidence: Array.isArray(claim.evidence) ? claim.evidence.slice(0, 4).map(item => ({
+      sourceId: String(item.sourceId || item.source_id || "").slice(0, 100),
+      relation: ["supports", "contradicts"].includes(item.relation) ? item.relation : "unclassified",
+      quote: String(item.quote || "").slice(0, 300)
+    })) : []
+  }));
+}
+export async function attachResearchToHypothesis(db, hypothesisId, run) {
+  const idValue = boundedText(hypothesisId, 80);
+  const row = await db.prepare("SELECT evidence_json, status FROM cognitive_hypotheses WHERE id = ?").bind(idValue).first();
+  if (!row) throw new Error("Hypothese nicht gefunden.");
+  const additions = normalizeResearchEvidence(run);
+  if (!additions.length) throw new Error("Der Research-Lauf enthält keine prüfbaren Aussagen.");
+  const current = parseJson(row.evidence_json, []);
+  const known = new Set(current.map(item => item.researchRunId + ":" + item.claimId));
+  const fresh = additions.filter(item => !known.has(item.researchRunId + ":" + item.claimId));
+  if (!fresh.length) throw new Error("Diese Research-Belege sind bereits mit der Hypothese verknüpft.");
+  const now = stamp();
+  const evidence = [...current, ...fresh].slice(-MAX_EVIDENCE);
+  await db.prepare("UPDATE cognitive_hypotheses SET evidence_json = ?, updated_at = ? WHERE id = ?")
+    .bind(JSON.stringify(evidence), now, idValue).run();
+  await appendEvent(db, "hypothesis.research_attached", {
+    hypothesisId: idValue, researchRunId: String(run.id).slice(0, 100),
+    attachedClaims: fresh.length, researchStatus: String(run.status || "unknown"),
+    note: "Research-Belege sind angehängt; der Hypothesenstatus bleibt unverändert und benötigt eine unabhängige Bewertung."
+  });
+  return { hypothesisId: idValue, researchRunId: String(run.id), attachedClaims: fresh.length, statusUnchanged: true };
+}

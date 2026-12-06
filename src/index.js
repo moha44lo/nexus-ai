@@ -7,7 +7,7 @@ import { extractWorkersAIText } from "./model-output.js";
 import { runCrew, AGENT_ROSTER } from "./orchestrator.js";
 import { CAPABILITY_CATALOG } from "./agent-catalog.js";
 import { formatRuntimeError } from "./runtime-errors.js";
-import { loadCognitiveSnapshot, recordObservation, createHypothesis, createExperiment, recordExperimentResult, proposeImprovement, reviewImprovement } from "./cognitive-core.js";
+import { loadCognitiveSnapshot, recordObservation, createHypothesis, createExperiment, recordExperimentResult, proposeImprovement, reviewImprovement, attachResearchToHypothesis } from "./cognitive-core.js";
 import { retrieveCognitiveContext } from "./cognitive-retrieval.js";
 import { saveResearchRun, getResearchRun, listResearchRuns } from "./research-store.js";
 import { runLiveResearch } from "./research-live.js";
@@ -1098,6 +1098,16 @@ export default {
       if (request.method === "POST" && url.pathname === "/api/cognition/hypotheses") {
         const hypothesis = await createHypothesis(env.DB, await request.json());
         return json({ ok: true, hypothesis }, 201);
+      }
+      const hypothesisResearchParts = url.pathname.split("/");
+      if (request.method === "POST" && hypothesisResearchParts.length === 6 && hypothesisResearchParts[1] === "api" && hypothesisResearchParts[2] === "cognition" && hypothesisResearchParts[3] === "hypotheses" && hypothesisResearchParts[5] === "research") {
+        const body = await request.json().catch(() => ({}));
+        const researchRunId = String(body.research_run_id || "").trim();
+        if (!researchRunId) return json({ error: "research_run_id fehlt." }, 400);
+        const run = await getResearchRun(env.DB, researchRunId);
+        if (!run) return json({ error: "Research-Lauf nicht gefunden." }, 404);
+        const result = await attachResearchToHypothesis(env.DB, decodeURIComponent(hypothesisResearchParts[4]), run);
+        return json({ ok: true, ...result });
       }
       if (request.method === "POST" && url.pathname === "/api/cognition/experiments") {
         const experiment = await createExperiment(env.DB, await request.json());
