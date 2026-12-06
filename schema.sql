@@ -145,3 +145,48 @@ CREATE TABLE IF NOT EXISTS cognitive_improvement_proposals (
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_cognitive_improvements_updated ON cognitive_improvements(updated_at DESC);
+
+-- Persistent research memory: immutable provenance snapshots with queryable sources and claims.
+CREATE TABLE IF NOT EXISTS research_runs (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  query TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'completed' CHECK (status IN ('completed', 'in_progress', 'failed', 'review_required')),
+  summary TEXT NOT NULL DEFAULT '',
+  registry_json TEXT NOT NULL,
+  audit_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_research_runs_created ON research_runs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_research_runs_status ON research_runs(status, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS research_sources (
+  id TEXT NOT NULL,
+  run_id TEXT NOT NULL,
+  url TEXT NOT NULL,
+  domain TEXT NOT NULL DEFAULT '',
+  title TEXT NOT NULL DEFAULT '',
+  source_type TEXT NOT NULL DEFAULT 'unknown',
+  fetched_at TEXT,
+  published_at TEXT,
+  freshness TEXT NOT NULL DEFAULT 'unknown',
+  content TEXT NOT NULL DEFAULT '',
+  content_truncated INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (run_id, id),
+  FOREIGN KEY (run_id) REFERENCES research_runs(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_research_sources_run ON research_sources(run_id);
+CREATE INDEX IF NOT EXISTS idx_research_sources_domain ON research_sources(domain, fetched_at DESC);
+
+CREATE TABLE IF NOT EXISTS research_claims (
+  id TEXT NOT NULL,
+  run_id TEXT NOT NULL,
+  text TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'needs_review',
+  evidence_json TEXT NOT NULL DEFAULT '[]',
+  PRIMARY KEY (run_id, id),
+  FOREIGN KEY (run_id) REFERENCES research_runs(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_research_claims_run_status ON research_claims(run_id, status);
+

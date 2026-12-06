@@ -9,6 +9,7 @@ import { CAPABILITY_CATALOG } from "./agent-catalog.js";
 import { formatRuntimeError } from "./runtime-errors.js";
 import { loadCognitiveSnapshot, recordObservation, createHypothesis, createExperiment, recordExperimentResult, proposeImprovement, reviewImprovement } from "./cognitive-core.js";
 import { retrieveCognitiveContext } from "./cognitive-retrieval.js";
+import { saveResearchRun, getResearchRun, listResearchRuns } from "./research-store.js";
 import { normalizeSocialInput, generateSocialPackage } from "./social-autopilot.js";
 import { encryptTikTokToken, getTikTokCreatorInfo, publishTikTokVideo, fetchTikTokPublishStatus, fetchTikTokAnalytics } from "./social-publishing.js";
 export { NEXUSWorkflow };
@@ -1012,6 +1013,28 @@ export default {
     if (!(await validSession(request, env))) return json({ error: "Nicht angemeldet. Bitte erneut anmelden." }, 401);
 
     try {
+      if (url.pathname.startsWith("/api/research") && !env.DB) return json({ error: "Database binding is unavailable." }, 503);
+
+      if (request.method === "GET" && url.pathname === "/api/research") {
+        const runs = await listResearchRuns(env.DB, { limit: url.searchParams.get("limit") });
+        return json({ runs });
+      }
+      if (request.method === "POST" && url.pathname === "/api/research") {
+        const body = await request.json();
+        const result = await saveResearchRun(env.DB, {
+          ...body,
+          id: String(body.id || crypto.randomUUID()),
+          createdAt: body.createdAt || new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        });
+        return json({ ok: true, research: result }, 201);
+      }
+      const researchRunMatch = url.pathname.match(/^\/api\/research\/([a-zA-Z0-9_-]+)$/);
+      if (request.method === "GET" && researchRunMatch) {
+        const run = await getResearchRun(env.DB, decodeURIComponent(researchRunMatch[1]));
+        return run ? json({ run }) : json({ error: "Research run not found." }, 404);
+      }
+
       if (url.pathname.startsWith("/api/cognition/") && !env.DB) return json({ error: "Database binding is unavailable." }, 503);
 
       if (request.method === "GET" && url.pathname === "/api/cognition/state") {
