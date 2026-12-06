@@ -1058,9 +1058,8 @@ export default {
         const context = String(body.context || "").slice(0, 8000);
         if (!task) return json({ error: "Aufgabe fehlt." }, 400);
         requireDatabase(env);
-        const memory = await env.DB.prepare("SELECT fact, category FROM memory_facts ORDER BY updated_at DESC LIMIT 40").all();
-        const memoryContext = (memory.results || []).map(item => "- " + item.fact).join("\n");
-        const combinedContext = [context, memoryContext ? "Vom Nutzer gespeicherte Fakten:\\n" + memoryContext : ""].filter(Boolean).join("\\n\\n").slice(0, 12000);
+        const memoryContext = await retrieveCognitiveContext(env.DB, task, { limit: 8 });
+        const combinedContext = [context, memoryContext.context ? "Vom Nutzer bestätigter Gedächtniskontext:\n" + memoryContext.context : ""].filter(Boolean).join("\n\n").slice(0, 12000);
         const runId = crypto.randomUUID(), now = new Date().toISOString();
         await env.DB.prepare("INSERT INTO agent_runs (id, conversation_id, task, goal, plan_json, status, summary, created_at, updated_at) VALUES (?, NULL, ?, ?, ?, 'queued', ?, ?, ?)")
           .bind(runId, task, task.slice(0, 300), JSON.stringify({ type: "durable_workflow" }), "Hintergrund-Workflow eingereiht.", now, now).run();
