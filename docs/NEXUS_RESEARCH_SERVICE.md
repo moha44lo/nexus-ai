@@ -17,7 +17,7 @@ The authenticated `GET /api/research/:id` endpoint retrieves a previously stored
 - The endpoint is protected by NEXUS session authentication.
 - Missing `FIRECRAWL_API_KEY` returns a clear configuration error; no keyless requests are attempted.
 - A session is persisted only after the Firecrawl search and normalization complete.
-- The current version does not generate a prose synthesis or claim extraction. It returns source material for transparent review first.
+- The service asks Workers AI for a concise source-grounded synthesis and up to 12 claims. Each proposed citation is checked for an exact quote match in the cited source before it can be marked textually supported. Unsupported or invented quotes remain flagged for review. The synthesis and audit are stored with the D1 session. A text match is not proof that a claim is true.
 - Firecrawl credits may be consumed by search and result-page scraping. The provider adapter limits results to five and requests cached content by default.
 
 
