@@ -12,7 +12,7 @@ test("Research Engine is reachable from NEXUS navigation and command palette", (
 
 test("Research UI calls authenticated API and safely renders source text", () => {
   assert.match(source, /api\("\/api\/research"/);
-  assert.match(source, /api\("\/api\/research\/"+encodeURIComponent\(currentResearchId\)\)/);
+  assert.match(source, /api\("\/api\/research\/"+encodeURIComponent\(currentResearchId\)\)\)/);
   assert.match(source, /excerpt\.textContent=source\.contentPreview/);
   assert.match(source, /link\.rel="noopener noreferrer"/);
 });
