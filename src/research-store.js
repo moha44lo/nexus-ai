@@ -1,5 +1,5 @@
-function requireDb(db) {
-  if (!db || typeof db.prepare !== "function" || typeof db.batch !== "function") {
+function requireDb(db, needsBatch = true) {
+  if (!db || typeof db.prepare !== "function" || (needsBatch && typeof db.batch !== "function")) {
     throw new TypeError("A Cloudflare D1 binding with prepare() and batch() is required.");
   }
 }
@@ -79,7 +79,7 @@ export async function persistResearchSnapshot(db, input = {}) {
 }
 
 export async function loadResearchSnapshot(db, sessionId) {
-  requireDb(db);
+  requireDb(db, false);
   const id = safeId(sessionId, "sessionId");
   const session = await db.prepare("SELECT id, query, status, source_count, claim_count, created_at, updated_at FROM research_sessions WHERE id = ?")
     .bind(id).first();
