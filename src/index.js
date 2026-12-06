@@ -1097,9 +1097,13 @@ export default {
       if (request.method === "POST" && url.pathname === "/api/cognition/evaluation/reviews") {
         const body = await request.json().catch(() => ({}));
         const hypothesisId = String(body.hypothesisId || "").trim();
+        if (!hypothesisId) return json({ error: "hypothesisId fehlt." }, 400);
+        const row = await env.DB.prepare("SELECT id, question, hypothesis, confidence, status, evidence_json FROM cognitive_hypotheses WHERE id = ?").bind(hypothesisId).first();
+        if (!row) return json({ error: "Hypothese nicht gefunden." }, 404);
         const snapshot = await loadCognitiveSnapshot(env.DB);
-        const hypothesis = snapshot.hypotheses.find(item => item.id === hypothesisId);
-        if (!hypothesis) return json({ error: "Hypothese nicht gefunden." }, 404);
+        let evidence = [];
+        try { evidence = JSON.parse(row.evidence_json || "[]"); } catch {}
+        const hypothesis = { id: row.id, question: row.question, hypothesis: row.hypothesis, confidence: row.confidence, status: row.status, evidence };
         const evaluation = evaluateHypothesis(hypothesis, snapshot.experiments);
         const review = await recordEvaluationReview(env.DB, { hypothesisId, decision: body.decision, note: body.note, evaluation });
         return json({ ok: true, review, hypothesisStatusChanged: false }, 201);
