@@ -1033,19 +1033,19 @@ export default {
         const experiment = await createExperiment(env.DB, await request.json());
         return json({ ok: true, experiment }, 201);
       }
-      const experimentResultMatch = url.pathname.match(/^\\/api\\/cognition\\/experiments\\/([^/]+)\\/result$/);
-      if (request.method === "POST" && experimentResultMatch) {
-        const result = await recordExperimentResult(env.DB, decodeURIComponent(experimentResultMatch[1]), await request.json());
+      const experimentResultParts = url.pathname.split("/");
+      if (request.method === "POST" && experimentResultParts.length === 6 && experimentResultParts[1] === "api" && experimentResultParts[2] === "cognition" && experimentResultParts[3] === "experiments" && experimentResultParts[5] === "result") {
+        const result = await recordExperimentResult(env.DB, decodeURIComponent(experimentResultParts[4]), await request.json());
         return json({ ok: true, ...result });
       }
       if (request.method === "POST" && url.pathname === "/api/cognition/improvements") {
         const proposal = await proposeImprovement(env.DB, await request.json());
         return json({ ok: true, proposal }, 201);
       }
-      const improvementReviewMatch = url.pathname.match(/^\\/api\\/cognition\\/improvements\\/([^/]+)\\/review$/);
-      if (request.method === "POST" && improvementReviewMatch) {
+      const improvementReviewParts = url.pathname.split("/");
+      if (request.method === "POST" && improvementReviewParts.length === 6 && improvementReviewParts[1] === "api" && improvementReviewParts[2] === "cognition" && improvementReviewParts[3] === "improvements" && improvementReviewParts[5] === "review") {
         const body = await request.json();
-        const review = await reviewImprovement(env.DB, decodeURIComponent(improvementReviewMatch[1]), body.approved);
+        const review = await reviewImprovement(env.DB, decodeURIComponent(improvementReviewParts[4]), body.approved);
         return json({ ok: true, review });
       }
 
