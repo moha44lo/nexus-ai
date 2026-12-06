@@ -851,7 +851,7 @@ async function processDueSchedules(env) {
     await env.DB.prepare("UPDATE schedules SET last_run_at = ?, next_run_at = ?, updated_at = ? WHERE id = ?").bind(now.toISOString(), next, now.toISOString(), schedule.id).run();
     const runId = crypto.randomUUID();
     try {
-      const memoryResult = await env.DB.prepare("SELECT fact, category FROM memory_facts ORDER BY updated_at DESC LIMIT 40").all();
+      const memoryResult = await env.DB.prepare("SELECT fact, category, updated_at FROM memory_facts ORDER BY updated_at DESC LIMIT 80").all();
       const relevantMemories = rankApprovedMemories(schedule.task, memoryResult.results || [], 8);
       const plan = await createPlan(env, schedule.task, relevantMemories);
       const approvalRequired = needsApproval(plan);
