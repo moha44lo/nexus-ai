@@ -10,7 +10,7 @@ function mockD1() {
       return {
         sql, values: [],
         bind(...values) { this.values = values; return this; },
-        async first() { return { id: "session-1", query: "test", status: "saved", created_at: "2026-12-06", updated_at: "2026-12-06" }; },
+        async first() { return { id: "session-1", query: "test", synthesis_status: "completed", summary: "Persisted synthesis", status: "saved", created_at: "2026-12-06", updated_at: "2026-12-06" }; },
         async all() {
           if (sql.includes("FROM research_sources WHERE")) return { results: [{ id:"session-1:src:s1", original_id:"s1", canonical_url:"https://example.com", title:"Example", domain:"example.com", source_type:"primary", fetched_at:null, published_at:null, freshness:"unknown", content:"Source evidence paragraph.", content_truncated:0 }] };
           if (sql.includes("FROM research_claims WHERE")) return { results: [{ id:"session-1:claim:c1", original_id:"c1", claim_text:"A claim", audit_status:"supported_but_review_freshness" }] };
@@ -44,6 +44,8 @@ test("persists session, sources, claims and only evidence linked to known source
 test("loads a saved snapshot with provenance and evidence", async () => {
   const snapshot = await loadResearchSnapshot(mockD1(), "session-1");
   assert.equal(snapshot.session.query, "test");
+  assert.equal(snapshot.synthesis.status, "completed");
+  assert.equal(snapshot.synthesis.summary, "Persisted synthesis");
   assert.equal(snapshot.registry.sources[0].id, "s1");
   assert.equal(snapshot.registry.sources[0].trust, "unrated");
   assert.equal(snapshot.audit.claims[0].evidence[0].sourceId, "s1");
