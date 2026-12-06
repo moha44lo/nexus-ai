@@ -29,12 +29,16 @@ export async function persistResearchSnapshot(db, input = {}) {
   const sources = Array.isArray(registry.sources) ? registry.sources.slice(0, 30) : [];
   const claims = Array.isArray(audit.claims) ? audit.claims.slice(0, 20) : [];
   const now = new Date(input.now || Date.now()).toISOString();
+  const synthesis = input.synthesis || {};
+  const synthesisStatus = ["completed", "failed", "unavailable"].includes(synthesis.status) ? synthesis.status : "unavailable";
+  const summary = safeText(synthesis.summary, 5000);
   const statements = [
-    db.prepare(`INSERT INTO research_sessions (id, query, status, source_count, claim_count, created_at, updated_at)
-      VALUES (?, ?, 'saved', ?, ?, ?, ?)
+    db.prepare(`INSERT INTO research_sessions (id, query, status, source_count, claim_count, synthesis_status, summary, created_at, updated_at)
+      VALUES (?, ?, 'saved', ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET query=excluded.query, status='saved',
-      source_count=excluded.source_count, claim_count=excluded.claim_count, updated_at=excluded.updated_at`)
-      .bind(sessionId, query, sources.length, claims.length, now, now)
+      source_count=excluded.source_count, claim_count=excluded.claim_count,
+      synthesis_status=excluded.synthesis_status, summary=excluded.summary, updated_at=excluded.updated_at`)
+      .bind(sessionId, query, sources.length, claims.length, synthesisStatus, summary, now, now)
   ];
   const sourceIds = new Map();
   for (const source of sources) {
@@ -81,7 +85,7 @@ export async function persistResearchSnapshot(db, input = {}) {
 export async function loadResearchSnapshot(db, sessionId) {
   requireDb(db, false);
   const id = safeId(sessionId, "sessionId");
-  const session = await db.prepare("SELECT id, query, status, source_count, claim_count, created_at, updated_at FROM research_sessions WHERE id = ?")
+  const session = await db.prepare("SELECT id, query, status, source_count, claim_count, synthesis_status, summary, created_at, updated_at FROM research_sessions WHERE id = ?")
     .bind(id).first();
   if (!session) return null;
   const [sourceResult, claimResult] = await Promise.all([
@@ -114,6 +118,7 @@ export async function loadResearchSnapshot(db, sessionId) {
   return {
     session: { id: session.id, query: session.query, status: session.status, createdAt: session.created_at, updatedAt: session.updated_at },
     registry: { version: "1.0", sourceCount: sources.length, sources },
-    audit: { version: "1.0", claimCount: claims.length, sourceCount: sources.length, claims }
+    audit: { version: "1.0", claimCount: claims.length, sourceCount: sources.length, claims },
+    synthesis: { status: session.synthesis_status || "unavailable", summary: session.summary || "" }
   };
 }
