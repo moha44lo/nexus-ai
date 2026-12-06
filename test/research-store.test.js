@@ -59,3 +59,24 @@ test("rejects invalid D1 bindings and empty session IDs", async () => {
   await assert.rejects(() => persistResearchSnapshot({}, { sessionId:"s" }), /D1 binding/);
   await assert.rejects(() => persistResearchSnapshot(mockD1(), { sessionId:"" }), /sessionId/);
 });
+
+test("keeps D1 batch within 100 statements under maximum snapshot bounds", async () => {
+  const db = mockD1();
+  const sources = Array.from({ length: 30 }, (_, i) => ({
+    id: "s" + i, url: "https://example.com/" + i, content: "source " + i
+  }));
+  const claims = Array.from({ length: 20 }, (_, i) => ({
+    id: "c" + i, text: "claim " + i, evidence: [
+      { sourceId: "s0", relation: "supports", quote: "evidence one", status: "text_match" },
+      { sourceId: "s1", relation: "contradicts", quote: "evidence two", status: "text_match" },
+      { sourceId: "s2", relation: "supports", quote: "evidence three", status: "text_match" }
+    ]
+  }));
+  const result = await persistResearchSnapshot(db, {
+    sessionId: "bounded-session", registry: { sources }, audit: { claims }
+  });
+  assert.equal(result.savedSources, 30);
+  assert.equal(result.savedClaims, 20);
+  assert.equal(db.calls.length, 91);
+  assert.ok(db.calls.length <= 100);
+});
