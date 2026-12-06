@@ -104,7 +104,7 @@ export async function runFirecrawlResearch(env, input = {}, fetchImpl = globalTh
     : (Array.isArray(input.claims) ? input.claims : []);
   const audit = auditResearchClaims(proposedClaims, registry);
   const saved = await persistResearchSnapshot(env.DB, {
-    sessionId, query, registry, audit, now
+    sessionId, query, registry, audit, synthesis, now
   });
   return {
     ok: true,
