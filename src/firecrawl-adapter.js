@@ -77,7 +77,8 @@ export async function searchFirecrawl(env, query, options = {}, fetchImpl = glob
       maxAge: 172800000,
       timeout: 20000,
       removeBase64Images: true,
-      blockAds: true
+      blockAds: true,
+      checkPromptInjection: true
     }
   }, fetchImpl);
   const web = Array.isArray(payload?.data?.web) ? payload.data.web : [];
@@ -122,7 +123,8 @@ export async function scrapeFirecrawl(env, inputUrl, options = {}, fetchImpl = g
     maxAge,
     timeout: 20000,
     removeBase64Images: true,
-    blockAds: true
+    blockAds: true,
+    checkPromptInjection: true
   }, fetchImpl);
   const data = payload?.data || {};
   const metadata = data.metadata && typeof data.metadata === "object" ? data.metadata : {};
