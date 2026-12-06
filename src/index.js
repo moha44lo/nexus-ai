@@ -11,6 +11,7 @@ import { loadCognitiveSnapshot, recordObservation, createHypothesis, createExper
 import { retrieveCognitiveContext } from "./cognitive-retrieval.js";
 import { saveResearchRun, getResearchRun, listResearchRuns } from "./research-store.js";
 import { runLiveResearch } from "./research-live.js";
+import { createKnowledgeEntity, createKnowledgeRelation, reviewKnowledgeRelation, listKnowledgeEntities, getKnowledgeGraph } from "./knowledge-graph.js";
 import { normalizeSocialInput, generateSocialPackage } from "./social-autopilot.js";
 import { encryptTikTokToken, getTikTokCreatorInfo, publishTikTokVideo, fetchTikTokPublishStatus, fetchTikTokAnalytics } from "./social-publishing.js";
 export { NEXUSWorkflow };
@@ -1014,6 +1015,30 @@ export default {
     if (!(await validSession(request, env))) return json({ error: "Nicht angemeldet. Bitte erneut anmelden." }, 401);
 
     try {
+      if (url.pathname.startsWith("/api/knowledge") && !env.DB) return json({ error: "Database binding is unavailable." }, 503);
+
+      if (request.method === "GET" && url.pathname === "/api/knowledge/entities") {
+        return json({ entities: await listKnowledgeEntities(env.DB, url.searchParams.get("limit")) });
+      }
+      if (request.method === "POST" && url.pathname === "/api/knowledge/entities") {
+        const entity = await createKnowledgeEntity(env.DB, await request.json());
+        return json({ ok: true, entity }, 201);
+      }
+      if (request.method === "GET" && url.pathname === "/api/knowledge/graph") {
+        const graph = await getKnowledgeGraph(env.DB, url.searchParams.get("entity_id"), url.searchParams.get("limit"));
+        return json({ graph });
+      }
+      if (request.method === "POST" && url.pathname === "/api/knowledge/relations") {
+        const relation = await createKnowledgeRelation(env.DB, await request.json());
+        return json({ ok: true, relation }, 201);
+      }
+      const knowledgeReviewMatch = url.pathname.match(/^\\/api\\/knowledge\\/relations\\/([a-zA-Z0-9_-]+)\\/review$/);
+      if (request.method === "POST" && knowledgeReviewMatch) {
+        const body = await request.json();
+        const relation = await reviewKnowledgeRelation(env.DB, decodeURIComponent(knowledgeReviewMatch[1]), body.status);
+        return relation ? json({ ok: true, relation }) : json({ error: "Knowledge relation not found." }, 404);
+      }
+
       if (url.pathname.startsWith("/api/research") && !env.DB) return json({ error: "Database binding is unavailable." }, 503);
       if (request.method === "POST" && url.pathname === "/api/research/live") {
         if (!env.AI?.run) return json({ error: "Workers AI ist nicht verfügbar." }, 503);
