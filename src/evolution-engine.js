@@ -27,7 +27,6 @@ export function assessEvolutionCandidate(input = {}) {
   const candidate = finite(input.candidate, "Kandidatenwert");
   const sampleCount = Math.floor(finite(input.sampleCount ?? 0, "Stichprobengrösse"));
   const minimumSamples = Math.max(1, Math.min(10000, Math.floor(finite(input.minimumSamples ?? 10, "Mindeststichprobe"))));
-  const tolerance = Math.max(0, Math.min(1, finite(input.regressionTolerance ?? 0, "Regressionstoleranz")));
   const gates = input.gates || {};
   const requiredGates = ["testsPassed", "securityReviewed", "rollbackAvailable"];
   const missingGates = requiredGates.filter(key => gates[key] !== true);
@@ -46,12 +45,12 @@ export function assessEvolutionCandidate(input = {}) {
   } else if (missingGates.length) {
     status = "blocked_missing_gates";
     reason = "Erforderliche Prüfungen fehlen: " + missingGates.join(", ") + ".";
-  } else if (delta <= 0) {
+  } else if (delta < 0) {
+    status = "regression_detected";
+    reason = "Die Kandidatenversion verschlechtert die gewählte Metrik.";
+  } else if (delta === 0) {
     status = "no_improvement";
     reason = "Die Kandidatenversion verbessert die gewählte Metrik nicht.";
-  } else if (relativeGain !== null && relativeGain < -tolerance) {
-    status = "regression_detected";
-    reason = "Die Kandidatenversion überschreitet die erlaubte Regression.";
   }
 
   return {
