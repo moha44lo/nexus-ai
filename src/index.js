@@ -968,6 +968,9 @@ async function processEvolutionHeartbeat(env) {
     lastDeepReviewAt: control.lastDeepReviewAt,
     deepReviewsToday: control.deepReviewsToday
   });
+  if (cycle.action === "deep_review_candidate" && !backlog.hasWork) {
+    return { ...cycle, action: "idle", reason: "Keine offenen Hypothesen, Experimente oder Verbesserungen für eine Tiefenprüfung." };
+  }
   return await recordEvolutionCycle(env.DB, cycle, backlog, iso) || cycle;
 }
 
