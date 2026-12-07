@@ -106,6 +106,13 @@ export async function recordEvolutionCycle(db, cycle, backlog, now = new Date().
   };
   const kind = kinds[cycle.action];
   if (!kind) return null;
+  if (cycle.action === "budget_paused") {
+    const dayStart = new Date(now);
+    dayStart.setUTCHours(0, 0, 0, 0);
+    const existing = await db.prepare("SELECT id FROM cognitive_events WHERE kind = 'evolution_budget_paused' AND created_at >= ? LIMIT 1")
+      .bind(dayStart.toISOString()).first();
+    if (existing) return null;
+  }
   const payload = {
     ...cycle,
     backlog,
