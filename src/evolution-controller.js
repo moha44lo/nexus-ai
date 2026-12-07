@@ -34,7 +34,7 @@ export function planEvolutionCycle(input = {}) {
   const mode = ["always_awake", "paused"].includes(input.mode) ? input.mode : "always_awake";
 
   const heartbeatDue = lastHeartbeat === null || now - lastHeartbeat >= heartbeatMinutes * 60_000;
-  const deepReviewDue = lastDeepReview === null || now - lastDeepReview >= deepHours * 3_600_000;
+  const deepReviewDue = lastDeepReview !== null && now - lastDeepReview >= deepHours * 3_600_000;
   const deepBudgetAvailable = dailyCount < maxDaily;
 
   let action = "idle";
@@ -42,15 +42,15 @@ export function planEvolutionCycle(input = {}) {
   if (!enabled || mode === "paused") {
     action = "disabled";
     reason = "Evolution ist pausiert.";
-  } else if (heartbeatDue) {
-    action = "heartbeat";
-    reason = "Leichter Statuscheck; keine Modellaufrufe.";
   } else if (deepReviewDue && !deepBudgetAvailable) {
     action = "budget_paused";
     reason = "Tageslimit für Tiefenprüfungen erreicht; bis zum nächsten UTC-Tag pausieren.";
   } else if (deepReviewDue) {
     action = "deep_review_candidate";
     reason = "Tiefenprüfung ist fällig, bleibt aber ein Vorschlag und benötigt eine explizite Ausführungsfreigabe.";
+  } else if (heartbeatDue) {
+    action = "heartbeat";
+    reason = "Leichter Statuscheck; keine Modellaufrufe.";
   }
 
   return {
