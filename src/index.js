@@ -418,6 +418,8 @@ button,input,textarea,select{font-family:inherit}
 @media(max-width:620px){.orbit-command{padding:18px 12px 14px;border-radius:12px}.orbit-heading h2{font-size:20px}.orbit-stage{height:auto;min-height:590px;overflow:hidden}.orbit-ring-outer{width:330px;height:330px}.orbit-ring-middle{width:275px;height:275px}.orbit-ring-inner{width:220px;height:220px}.orbit-core-wrap{width:150px;height:150px}.orbit-core-mark{font-size:43px}.orbit-panel{width:142px;padding:9px}.orbit-panel-left{left:0;top:6%}.orbit-panel-right{right:0;top:6%}.orbit-panel-bottom{bottom:4px;width:190px}.orbit-panel strong{font-size:10px}.orbit-panel small{font-size:7px}.orbit-legend{display:none}.orbit-stage:before{width:300px;height:300px}.orbit-stage:after{width:350px;height:350px}.orbit-shortcuts{gap:6px}.orbit-shortcuts button{font-size:7px;padding:8px}}
 @media(prefers-reduced-motion:reduce){.orbit-ring,.orbit-core-halo,.orbit-core-filament,.orbit-state-dot{animation:none!important}.orbit-core-wrap,.orbit-ring{transition:none!important}}
 
+
+@media(max-width:680px){#cognitionView>.grid:first-of-type{grid-template-columns:repeat(2,minmax(0,1fr))}#cognitionView>.grid:first-of-type>.card{grid-column:span 1!important}#cognitionView>.grid:not(:first-of-type){grid-template-columns:1fr}#cognitionView>.grid:not(:first-of-type)>.card{grid-column:span 1!important}}
 </style></head>
 <body>
 <div id="loginView" class="login-wrap">
@@ -529,7 +531,7 @@ button,input,textarea,select{font-family:inherit}
  <div id="cognitionView" class="view content">
   <div class="eyebrow">NEXUS / COGNITIVE SYSTEM</div><h1 class="toolbar-title">Cognitive Core</h1><p class="page-sub">Wissensstand, Hypothesen, Experimente und kontrollierte Verbesserungen – nachvollziehbar und überprüfbar.</p>
   <div class="grid" style="margin-bottom:14px">
-   <div class="card" style="grid-column:span 3"><div class="muted small">BEOBACHTUNGEN</div><h2 id="cogEventsCount" style="font-size:30px;margin-top:8px">—</h2></div>
+   <div class="card" style="grid-column:span 3"><div class="muted small">EREIGNISSE</div><h2 id="cogEventsCount" style="font-size:30px;margin-top:8px">—</h2></div>
    <div class="card" style="grid-column:span 3"><div class="muted small">HYPOTHESEN</div><h2 id="cogHypothesesCount" style="font-size:30px;margin-top:8px">—</h2></div>
    <div class="card" style="grid-column:span 3"><div class="muted small">EXPERIMENTE</div><h2 id="cogExperimentsCount" style="font-size:30px;margin-top:8px">—</h2></div>
    <div class="card" style="grid-column:span 3"><div class="muted small">VERBESSERUNGSVORSCHLÄGE</div><h2 id="cogProposalsCount" style="font-size:30px;margin-top:8px">—</h2></div>
