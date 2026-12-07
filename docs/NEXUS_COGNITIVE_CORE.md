@@ -51,3 +51,16 @@ Observation -> provenance + confidence -> event journal -> world-model metadata
 - v1.3: sandboxed simulation adapters with quotas and no network by default.
 - v2: benchmark-driven policy/configuration experiments; changes require review, tests, and rollback.
 - Consciousness research: compare operational predictions of theories such as Global Workspace and predictive processing without claiming a benchmark proves experience.
+
+
+## Evolution control v1.1
+
+The scheduled controller persists its configuration and cycle history in the existing `cognitive_events` journal; no new D1 table is required.
+
+- Default mode: `always_awake`; a low-cost database heartbeat is evaluated every five minutes.
+- Deep-review interval defaults to six hours. A due review is recorded as a candidate only; it does not invoke a model.
+- Daily candidate limits and the paused mode are persisted and enforced by the scheduler.
+- Priority weights are validated (0–100) and stored for future queue ordering.
+- Model-call and CHF budget fields are stored as future policy settings. They do not currently authorize model calls or measure Cloudflare billing; automated evolution model calls remain disabled.
+- The authenticated `GET/POST /api/evolution/control` endpoints expose the saved control state. The Cognitive Core UI provides the corresponding settings panel.
+- Heartbeat, deep-review-candidate, and budget-pause events are retained in the evidence journal. Budget-pause events are deduplicated per UTC day.
