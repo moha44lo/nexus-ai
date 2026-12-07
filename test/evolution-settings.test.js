@@ -56,7 +56,9 @@ function memoryDb() {
           return null;
         },
         async run() {
-          if (sql.includes("INSERT INTO cognitive_events")) {
+          if (sql.includes("VALUES (?, 'evolution_control.updated', ?, ?)")) {
+            events.push({ id: values[0], kind: "evolution_control.updated", payload_json: values[1], created_at: values[2] });
+          } else if (sql.includes("INSERT INTO cognitive_events")) {
             events.push({ id: values[0], kind: values[1], payload_json: values[2], created_at: values[3] });
           }
           return { success: true };
