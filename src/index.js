@@ -11,6 +11,7 @@ import { formatRuntimeError } from "./runtime-errors.js";
 import { loadCognitiveSnapshot, recordObservation, createHypothesis, createExperiment, recordExperimentResult, proposeImprovement, reviewImprovement } from "./cognitive-core.js";
 import { normalizeSocialInput, generateSocialPackage } from "./social-autopilot.js";
 import { planEvolutionCycle, summarizeEvolutionBacklog } from "./evolution-controller.js";
+import { loadEvolutionControl, saveEvolutionSettings, recordEvolutionCycle } from "./evolution-settings.js";
 import { encryptTikTokToken, getTikTokCreatorInfo, publishTikTokVideo, fetchTikTokPublishStatus, fetchTikTokAnalytics } from "./social-publishing.js";
 export { NEXUSWorkflow };
 
@@ -905,26 +906,25 @@ async function processEvolutionHeartbeat(env) {
   requireDatabase(env);
   const now = new Date();
   const iso = now.toISOString();
-  const [latest, hypotheses, experiments, improvements] = await Promise.all([
-    env.DB.prepare("SELECT created_at FROM cognitive_events WHERE kind = 'evolution_heartbeat' ORDER BY created_at DESC LIMIT 1").first(),
+  const [control, hypotheses, experiments, improvements] = await Promise.all([
+    loadEvolutionControl(env.DB, iso),
     env.DB.prepare("SELECT COUNT(*) AS count FROM cognitive_hypotheses WHERE status = 'open'").first(),
     env.DB.prepare("SELECT COUNT(*) AS count FROM cognitive_experiments WHERE status IN ('proposed', 'review_required')").first(),
     env.DB.prepare("SELECT COUNT(*) AS count FROM cognitive_improvement_proposals WHERE status = 'proposed'").first()
   ]);
-  const cycle = planEvolutionCycle({ now: iso, lastHeartbeatAt: latest?.created_at || null });
-  if (cycle.action !== "heartbeat") return cycle;
   const backlog = summarizeEvolutionBacklog({
     openHypotheses: hypotheses?.count || 0,
     proposedExperiments: experiments?.count || 0,
     pendingImprovements: improvements?.count || 0
   });
-  const payload = {
-    ...cycle, backlog, source: "cloudflare_cron",
-    note: "Leichter Systemcheck; keine Modellaufrufe, keine externen Aktionen und keine Änderungen."
-  };
-  await env.DB.prepare("INSERT INTO cognitive_events (id, kind, payload_json, created_at) VALUES (?, 'evolution_heartbeat', ?, ?)")
-    .bind(crypto.randomUUID(), JSON.stringify(payload), iso).run();
-  return payload;
+  const cycle = planEvolutionCycle({
+    ...control.settings,
+    now: iso,
+    lastHeartbeatAt: control.lastHeartbeatAt,
+    lastDeepReviewAt: control.lastDeepReviewAt,
+    deepReviewsToday: control.deepReviewsToday
+  });
+  return await recordEvolutionCycle(env.DB, cycle, backlog, iso) || cycle;
 }
 
 async function processDueSchedules(env) {
@@ -1098,7 +1098,19 @@ export default {
     if (!(await validSession(request, env))) return json({ error: "Nicht angemeldet. Bitte erneut anmelden." }, 401);
 
     try {
-      if (url.pathname.startsWith("/api/cognition/") && !env.DB) return json({ error: "Database binding is unavailable." }, 503);
+      if ((url.pathname.startsWith("/api/cognition/") || url.pathname.startsWith("/api/evolution/")) && !env.DB) return json({ error: "Database binding is unavailable." }, 503);
+
+      if (request.method === "GET" && url.pathname === "/api/evolution/control") {
+        return json(await loadEvolutionControl(env.DB));
+      }
+      if (request.method === "POST" && url.pathname === "/api/evolution/control") {
+        try {
+          const saved = await saveEvolutionSettings(env.DB, await request.json());
+          return json({ ok: true, ...saved });
+        } catch (error) {
+          return json({ error: safeError(error) }, 400);
+        }
+      }
 
       if (request.method === "GET" && url.pathname === "/api/cognition/state") {
         const snapshot = await loadCognitiveSnapshot(env.DB);
