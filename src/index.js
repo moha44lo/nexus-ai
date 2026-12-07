@@ -10,6 +10,7 @@ import { CAPABILITY_CATALOG } from "./agent-catalog.js";
 import { formatRuntimeError } from "./runtime-errors.js";
 import { loadCognitiveSnapshot, recordObservation, createHypothesis, createExperiment, recordExperimentResult, proposeImprovement, reviewImprovement } from "./cognitive-core.js";
 import { normalizeSocialInput, generateSocialPackage } from "./social-autopilot.js";
+import { planEvolutionCycle, summarizeEvolutionBacklog } from "./evolution-controller.js";
 import { encryptTikTokToken, getTikTokCreatorInfo, publishTikTokVideo, fetchTikTokPublishStatus, fetchTikTokAnalytics } from "./social-publishing.js";
 export { NEXUSWorkflow };
 
@@ -900,6 +901,32 @@ async function askAI(env, messages, maxTokens = 1600) {
   const result = await env.AI.run(MODEL, { messages, max_tokens: maxTokens, chat_template_kwargs: { enable_thinking: false } });
   return extractWorkersAIText(result);
 }
+async function processEvolutionHeartbeat(env) {
+  requireDatabase(env);
+  const now = new Date();
+  const iso = now.toISOString();
+  const [latest, hypotheses, experiments, improvements] = await Promise.all([
+    env.DB.prepare("SELECT created_at FROM cognitive_events WHERE kind = 'evolution_heartbeat' ORDER BY created_at DESC LIMIT 1").first(),
+    env.DB.prepare("SELECT COUNT(*) AS count FROM cognitive_hypotheses WHERE status = 'open'").first(),
+    env.DB.prepare("SELECT COUNT(*) AS count FROM cognitive_experiments WHERE status IN ('proposed', 'review_required')").first(),
+    env.DB.prepare("SELECT COUNT(*) AS count FROM cognitive_improvement_proposals WHERE status = 'proposed'").first()
+  ]);
+  const cycle = planEvolutionCycle({ now: iso, lastHeartbeatAt: latest?.created_at || null });
+  if (cycle.action !== "heartbeat") return cycle;
+  const backlog = summarizeEvolutionBacklog({
+    openHypotheses: hypotheses?.count || 0,
+    proposedExperiments: experiments?.count || 0,
+    pendingImprovements: improvements?.count || 0
+  });
+  const payload = {
+    ...cycle, backlog, source: "cloudflare_cron",
+    note: "Leichter Systemcheck; keine Modellaufrufe, keine externen Aktionen und keine Änderungen."
+  };
+  await env.DB.prepare("INSERT INTO cognitive_events (id, kind, payload_json, created_at) VALUES (?, 'evolution_heartbeat', ?, ?)")
+    .bind(crypto.randomUUID(), JSON.stringify(payload), iso).run();
+  return payload;
+}
+
 async function processDueSchedules(env) {
   requireDatabase(env);
   const now = new Date();
@@ -1588,6 +1615,7 @@ export default {
     }
   },
   scheduled(controller, env, ctx) {
+    ctx.waitUntil(processEvolutionHeartbeat(env).catch(error => console.error("NEXUS evolution:", safeError(error))));
     ctx.waitUntil(processDueSchedules(env).catch(error => console.error("NEXUS schedules:", safeError(error))));
     ctx.waitUntil(processSocialQueue(env).catch(error => console.error("NEXUS social queue:", safeError(error))));
     ctx.waitUntil(processSocialAnalytics(env).catch(error => console.error("NEXUS social analytics:", safeError(error))));
