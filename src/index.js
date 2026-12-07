@@ -543,6 +543,23 @@ button,input,textarea,select{font-family:inherit}
    <section class="card" style="grid-column:span 6"><div class="card-head"><h2>Beobachtung erfassen</h2><span class="tag">QUELLENMARKIERT</span></div><form id="cogObservationForm"><textarea id="cogObservation" class="field" rows="3" maxlength="4000" placeholder="Was soll als Nutzerbeobachtung festgehalten werden?" required></textarea><div class="form-row"><input id="cogObservationTags" class="field" placeholder="Tags, durch Komma getrennt"><select id="cogObservationConfidence" class="field"><option value="1">Nutzer bestätigt · 1.00</option><option value="0.8">Hohe Sicherheit · 0.80</option><option value="0.5">Mittel · 0.50</option><option value="0.2">Niedrig · 0.20</option></select></div><button class="primary" type="submit">BEOBACHTUNG SPEICHERN</button></form></section>
    <section class="card" style="grid-column:span 6"><div class="card-head"><h2>Hypothesis Lab</h2><span class="tag">OFFEN BIS GEPRÜFT</span></div><form id="cogHypothesisForm"><input id="cogQuestion" class="field" maxlength="500" placeholder="Forschungsfrage" required><textarea id="cogHypothesis" class="field" rows="3" maxlength="1600" placeholder="Überprüfbare Hypothese" required></textarea><button class="primary" type="submit">HYPOTHESE ANLEGEN</button></form><div id="cogHypotheses" class="list"></div></section>
    <section class="card" style="grid-column:span 6"><div class="card-head"><h2>Experiment Lab</h2><span class="tag">KEINE AUTO-AUSFÜHRUNG</span></div><form id="cogExperimentForm"><select id="cogExperimentHypothesis" class="field" required><option value="">Hypothese auswählen</option></select><input id="cogExperimentTitle" class="field" maxlength="180" placeholder="Experimenttitel" required><select id="cogExperimentMode" class="field"><option value="offline_analysis">Offline-Analyse</option><option value="thought_experiment">Gedankenexperiment</option><option value="local_simulation">Lokale Simulation (nur Entwurf)</option></select><textarea id="cogExperimentDesign" class="field" rows="3" maxlength="3000" placeholder="Versuchsdesign und erwartete Beobachtung" required></textarea><button class="primary" type="submit">EXPERIMENT VORSCHLAGEN</button></form><div id="cogExperiments" class="list"></div></section>
+   <section class="card" style="grid-column:span 12"><div class="card-head"><h2>Evolution Control</h2><span class="tag">CLOUD · KOSTEN GESPERRT</span></div>
+    <form id="evolutionControlForm">
+     <div class="form-row">
+      <select id="evoMode" class="field"><option value="always_awake">Always Awake · leichter Statuscheck</option><option value="paused">Pausiert</option></select>
+      <select id="evoHeartbeat" class="field"><option value="5">Heartbeat · 5 Minuten</option><option value="10">10 Minuten</option><option value="15">15 Minuten</option><option value="30">30 Minuten</option><option value="60">60 Minuten</option></select>
+      <select id="evoDeepInterval" class="field"><option value="6">Tiefenprüfung · alle 6 Stunden</option><option value="12">12 Stunden</option><option value="24">24 Stunden</option><option value="48">48 Stunden</option><option value="168">Wöchentlich</option></select>
+     </div>
+     <div class="form-row">
+      <select id="evoDeepLimit" class="field"><option value="0">0 Tiefenprüfungen / Tag</option><option value="1">1 Tiefenprüfung / Tag</option><option value="2">2 Tiefenprüfungen / Tag</option><option value="4">4 Tiefenprüfungen / Tag</option></select>
+      <select id="evoModelLimit" class="field"><option value="0">0 automatische Modellaufrufe / Tag</option><option value="1">1 Modellaufruf / Tag</option><option value="2">2 Modellaufrufe / Tag</option><option value="5">5 Modellaufrufe / Tag</option><option value="10">10 Modellaufrufe / Tag</option></select>
+      <select id="evoBudget" class="field"><option value="0">CHF 0 Monatsbudget</option><option value="500">CHF 5 Monatsbudget</option><option value="1000">CHF 10 Monatsbudget</option><option value="2000">CHF 20 Monatsbudget</option></select>
+     </div>
+     <p id="evoControlStatus" class="muted small">Lade gespeicherte Steuerung …</p>
+     <button class="primary" type="submit">EVOLUTION-STEUERUNG SPEICHERN</button>
+    </form>
+    <p class="muted small" style="line-height:1.8;margin-top:12px">Wichtig: Der Heartbeat führt nur Datenbank-Statuschecks aus. Tiefenprüfungen bleiben Vorschläge. Automatische KI-Aufrufe, Kosten und Änderungen sind derzeit weiterhin deaktiviert – diese Regler erteilen noch keine Ausführungsfreigabe.</p>
+   </section>
    <section class="card" style="grid-column:span 12"><div class="card-head"><h2>Evolution Monitor</h2><span class="tag">MENSCHLICHE PRÜFUNG ERFORDERLICH</span></div><form id="cogImprovementForm"><div class="form-row"><input id="cogImprovementTitle" class="field" maxlength="180" placeholder="Verbesserungstitel" required><select id="cogImprovementArea" class="field"><option value="evaluation">Evaluation</option><option value="memory">Gedächtnis</option><option value="orchestration">Orchestrierung</option><option value="prompt">Prompt</option></select></div><textarea id="cogImprovementRationale" class="field" rows="2" maxlength="1800" placeholder="Warum ist die Verbesserung sinnvoll?" required></textarea><textarea id="cogImprovementChange" class="field" rows="2" maxlength="3000" placeholder="Konkreter Änderungsvorschlag" required></textarea><button class="primary" type="submit">VERBESSERUNG VORSCHLAGEN</button></form><div id="cogProposals" class="list"></div></section>
    <section class="card" style="grid-column:span 12"><div class="card-head"><h2>Evidence Journal</h2><button id="cogRefresh" class="secondary" type="button">Aktualisieren</button></div><div id="cogEventList" class="list"><div class="empty">Lade Ereignisse …</div></div></section>
   </div>
@@ -560,7 +577,7 @@ const chat=$("chat");
 async function api(path,options={}){const headers={"Content-Type":"application/json",...(options.headers||{})};if(sessionToken)headers.Authorization="Bearer "+sessionToken;const response=await fetch(path,{...options,credentials:"include",cache:"no-store",headers});let data={};try{data=await response.json()}catch{}if(!response.ok)throw new Error(data.error||"Anfrage fehlgeschlagen");return data;}
 function toast(message){const el=$("toast");el.textContent=message;el.classList.remove("hidden");setTimeout(()=>el.classList.add("hidden"),2600);}
 function bubble(text,who=""){const el=document.createElement("div");el.className="bubble "+who;el.textContent=text;chat.appendChild(el);chat.scrollTop=chat.scrollHeight;return el;}
-function showView(view){currentView=view;document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));$(view+"View").classList.add("active");document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x.dataset.view===view));$("crumb").textContent=({home:"Übersicht",automations:"Automationen",social:"Social Autopilot",agents:"Agenten-Team",memory:"Gedächtnis",activity:"Aktivität",cognition:"Cognitive Core"})[view];if(view==="cognition")loadCognitionState();if(view==="social"){loadSocialPosts();loadSocialStatus();loadSocialAnalytics();}if(view==="automations")loadSchedules();if(view==="agents"){loadRuns();loadAgentCatalog();}if(view==="memory")loadMemory();if(view==="activity")loadRuns();}
+function showView(view){currentView=view;document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));$(view+"View").classList.add("active");document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x.dataset.view===view));$("crumb").textContent=({home:"Übersicht",automations:"Automationen",social:"Social Autopilot",agents:"Agenten-Team",memory:"Gedächtnis",activity:"Aktivität",cognition:"Cognitive Core"})[view];if(view==="cognition"){loadCognitionState();loadEvolutionControl();}if(view==="social"){loadSocialPosts();loadSocialStatus();loadSocialAnalytics();}if(view==="automations")loadSchedules();if(view==="agents"){loadRuns();loadAgentCatalog();}if(view==="memory")loadMemory();if(view==="activity")loadRuns();}
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>showView(b.dataset.view));
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>showView(b.dataset.go));
 
@@ -657,6 +674,33 @@ async function loadCognitionState(){
   if(!(d.improvementProposals||[]).length)$("cogProposals").append(safeText("div","Noch keine Vorschläge.","empty"));
  }catch(e){ids.forEach(id=>$(id).textContent="Fehler: "+e.message);}
 }
+async function loadEvolutionControl(){
+  try{
+   const d=await api("/api/evolution/control");const s=d.settings||{};
+   $("evoMode").value=s.mode||"always_awake";
+   $("evoHeartbeat").value=String(s.heartbeatIntervalMinutes||5);
+   $("evoDeepInterval").value=String(s.deepReviewIntervalHours||6);
+   $("evoDeepLimit").value=String(s.maxDeepReviewsPerDay??2);
+   $("evoModelLimit").value=String(s.maxModelCallsPerDay??0);
+   $("evoBudget").value=String(s.monthlyBudgetChfCents??0);
+   const latest=d.latestCycle;const last=latest?.createdAt?new Date(latest.createdAt).toLocaleString("de-CH"):"noch kein Lauf";
+   $("evoControlStatus").textContent="Modus: "+(s.mode==="paused"?"pausiert":"Always Awake")+" · Tiefenprüfungen heute: "+Number(d.deepReviewsToday||0)+" / "+Number(s.maxDeepReviewsPerDay??2)+" · Letzter Kontrollschritt: "+last;
+  }catch(e){$("evoControlStatus").textContent="Steuerung konnte nicht geladen werden: "+e.message;}
+}
+$("evolutionControlForm").onsubmit=async e=>{
+  e.preventDefault();
+  try{
+   await api("/api/evolution/control",{method:"POST",body:JSON.stringify({
+    mode:$("evoMode").value,
+    heartbeatIntervalMinutes:Number($("evoHeartbeat").value),
+    deepReviewIntervalHours:Number($("evoDeepInterval").value),
+    maxDeepReviewsPerDay:Number($("evoDeepLimit").value),
+    maxModelCallsPerDay:Number($("evoModelLimit").value),
+    monthlyBudgetChfCents:Number($("evoBudget").value)
+   })});
+   toast("Evolution-Steuerung gespeichert.");await loadEvolutionControl();
+  }catch(err){toast(err.message);}
+};
 $("cogObservationForm").onsubmit=async e=>{e.preventDefault();try{await api("/api/cognition/observations",{method:"POST",body:JSON.stringify({content:$("cogObservation").value,source:"user",confidence:Number($("cogObservationConfidence").value),tags:$("cogObservationTags").value.split(",").map(x=>x.trim()).filter(Boolean)})});$("cogObservationForm").reset();toast("Beobachtung gespeichert.");loadCognitionState();}catch(err){toast(err.message);}};
 $("cogHypothesisForm").onsubmit=async e=>{e.preventDefault();try{await api("/api/cognition/hypotheses",{method:"POST",body:JSON.stringify({question:$("cogQuestion").value,hypothesis:$("cogHypothesis").value})});$("cogHypothesisForm").reset();toast("Hypothese angelegt.");loadCognitionState();}catch(err){toast(err.message);}};
 $("cogExperimentForm").onsubmit=async e=>{e.preventDefault();try{await api("/api/cognition/experiments",{method:"POST",body:JSON.stringify({hypothesisId:$("cogExperimentHypothesis").value,title:$("cogExperimentTitle").value,mode:$("cogExperimentMode").value,design:$("cogExperimentDesign").value})});$("cogExperimentForm").reset();toast("Experimententwurf gespeichert; nichts wurde ausgeführt.");loadCognitionState();}catch(err){toast(err.message);}};
