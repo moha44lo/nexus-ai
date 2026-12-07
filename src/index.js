@@ -1082,7 +1082,8 @@ export default {
         return json({ events: snapshot.events, total: snapshot.counts.events });
       }
       if (request.method === "POST" && url.pathname === "/api/cognition/observations") {
-        const observation = await recordObservation(env.DB, await request.json());
+        const observationInput = await request.json();
+        const observation = await recordObservation(env.DB, { ...observationInput, source: "user" });
         return json({ ok: true, observation }, 201);
       }
       if (request.method === "POST" && url.pathname === "/api/cognition/hypotheses") {
