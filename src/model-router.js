@@ -89,7 +89,6 @@ export async function invokeRoutedModel(env, fallbackModel, messages, maxTokens 
     } catch (error) {
       // A configured provider may be temporarily unavailable; preserve service with the next provider.
       const message = error instanceof Error ? error.message : String(error);
-      if (provider === providerOrder(route).at(-1)) throw error;
       if (/\b(400|401|403)\b/.test(message)) throw error;
     }
   }
