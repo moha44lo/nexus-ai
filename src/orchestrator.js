@@ -120,7 +120,7 @@ export async function runCrew(env, task, context = "", onAgent = async () => {})
       draft = await invoke(env, META_MODEL, [
         { role: "system", content: "Du bist NEXUS AI. Beantworte die Aufgabe direkt, sorgfältig und auf Deutsch. Trenne Fakten, Annahmen und offene Punkte. Erfinde keine Quellen oder ausgeführten Aktionen. Wenn die KI-Infrastruktur nicht verfügbar ist, benenne den Fehler ehrlich." },
         { role: "user", content: shared }
-      ], 1800);
+      ], 1800, "orchestrator");
       if (!draft.trim()) throw new Error("NEXUS Core lieferte eine leere Antwort.");
       await emit(onAgent, "nexus_fallback", "NEXUS Core", "Direkte Antwort", "completed", draft);
       fallbackReport = { agent: "nexus_fallback", name: "NEXUS Core", title: "Direkte Antwort", model: META_MODEL, status: "completed", output: draft, createdAt: started };
@@ -150,7 +150,7 @@ export async function runCrew(env, task, context = "", onAgent = async () => {})
       const revised = await invoke(env, REFINER_MODEL, [
         { role: "system", content: "Du bist der NEXUS Evolution-Refiner. Verbessere den Entwurf anhand der Kritik. Behebe alle konkreten Mängel, bewahre korrekte Inhalte, erfinde keine Fakten und mache Unsicherheit sichtbar. Gib nur die vollständige verbesserte Antwort aus." },
         { role: "user", content: JSON.stringify({ task: String(task).slice(0, 5000), draft, score, must_fix: issues, keep: verdict.keep || [] }) }
-      ], 1800);
+      ], 1800, "refiner");
       if (revised.trim()) draft = revised.trim().slice(0, 14000);
       improvementRounds.push({ round, score: Number.isFinite(score) ? score : null, verdict: "revised", issues });
       await emit(onAgent, "improvement_" + round, "Evolution Loop", "Verbesserungsrunde " + round, "completed", "Entwurf überarbeitet · " + (Number.isFinite(score) ? score + "/100" : "Score nicht verfügbar") + " · " + issues.length + " Kritikpunkte.");
@@ -169,7 +169,7 @@ export async function runCrew(env, task, context = "", onAgent = async () => {})
     const gateRaw = await invoke(env, QUALITY_MODEL, [
       { role: "system", content: 'Du bist das finale Quality Gate von NEXUS. Prüfe Vollständigkeit, Widersprüche, unbelegte Behauptungen, Quellenwahrheit, Umsetzbarkeit und klare Sprache. Verbessere die Antwort direkt. Erfinde keine Fakten oder Aktionen. Antworte ausschließlich als JSON: {"score":0,"issues":["..."],"answer":"vollständige finale Antwort"}. answer darf nicht leer sein.' },
       { role: "user", content: JSON.stringify({ task: String(task).slice(0, 6000), draft: draft.slice(0, 12000), rounds: improvementRounds }) }
-    ], 1800);
+    ], 1800, "quality");
     const checked = parseJson(gateRaw);
     if (typeof checked.answer !== "string" || !checked.answer.trim()) throw new Error("Quality Gate lieferte keine finale Antwort.");
     const score = Number(checked.score);
