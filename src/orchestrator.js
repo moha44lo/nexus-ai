@@ -1,4 +1,4 @@
-import { extractWorkersAIText } from "./model-output.js";
+import { invokeRoutedModel } from "./model-router.js";
 import { inspectAnswer } from "./quality-control.js";
 import { EXTRA_AGENTS } from "./agent-catalog.js";
 import { formatRuntimeError } from "./runtime-errors.js";
@@ -37,18 +37,18 @@ function selectRoles(task) {
 
 const TRANSIENT_AI_ERROR = /(?:\\b429\\b|\\b500\\b|\\b502\\b|\\b503\\b|\\b504\\b|rate.?limit|overload|temporarily unavailable|internal server error|timed? ?out|timeout)/i;
 
-async function invoke(env, model, messages, maxTokens = 900) {
+async function invoke(env, model, messages, maxTokens = 900, route = "general") {
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     try {
-      const result = await env.AI.run(model, { messages, max_tokens: maxTokens, chat_template_kwargs: { enable_thinking: false } });
-      return extractWorkersAIText(result);
+      const result = await invokeRoutedModel(env, model, messages, maxTokens, route);
+      return result.text;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if (attempt === 2 || !TRANSIENT_AI_ERROR.test(message)) throw error;
       await new Promise(resolve => setTimeout(resolve, 400));
     }
   }
-  throw new Error("Workers AI request failed after retry.");
+  throw new Error("Model request failed after retry.");
 }
 async function emit(onAgent, agent, name, title, status, output = "") {
   await onAgent({ agent, name, title, status, output: String(output).slice(0, 5000), model: AGENT_ROSTER.find(item => item.id === agent)?.model || null, createdAt: new Date().toISOString() });
@@ -85,7 +85,7 @@ export async function runCrew(env, task, context = "", onAgent = async () => {})
       const output = await invoke(env, role.model, [
         { role: "system", content: role.prompt + " Antworte auf Deutsch, präzise, kritisch und mit belastbaren Begründungen." },
         { role: "user", content: shared }
-      ], 800);
+      ], 800, role.id);
       if (!output.trim()) throw new Error("Leere Agentenantwort.");
       await emit(onAgent, role.id, role.name, role.title, "completed", output);
       return { agent: role.id, name: role.name, title: role.title, model: role.model, status: "completed", output, createdAt: started };
@@ -103,7 +103,7 @@ export async function runCrew(env, task, context = "", onAgent = async () => {})
       draft = await invoke(env, META_MODEL, [
         { role: "system", content: "Du bist NEXUS, der leitende Meta-Orchestrator. Führe alle verfügbaren Agentenberichte zu einer präzisen, vollständigen Antwort zusammen. Beantworte die Nutzeraufgabe. Trenne Fakten, Annahmen und offene Punkte. Erfinde keine Quellen, Belege oder ausgeführten Aktionen. Nutze klare Überschriften und konkrete nächste Schritte." },
         { role: "user", content: shared + "\n\nVerfügbare Agentenberichte:\n" + usable.map(x => "## " + x.title + "\n" + x.output).join("\n\n") }
-      ], 1800);
+      ], 1800, "orchestrator");
     } catch (error) {
       if (usable.length >= 3) throw error;
       draft = usable.map(x => "## " + x.title + "\n" + x.output).join("\n\n");
@@ -138,7 +138,7 @@ export async function runCrew(env, task, context = "", onAgent = async () => {})
       const review = await invoke(env, REVIEW_MODEL, [
         { role: "system", content: 'Du bist ein unabhängiger Qualitätsrichter. Prüfe den Entwurf auf Aufgabenabdeckung, Beleglage, Logik, Risiken und Umsetzbarkeit. Sei streng. Gib ausschließlich JSON zurück: {"score":0,"must_fix":["..."],"keep":["..."],"verdict":"improve|ready"}. 0-100. Wenn externe Belege fehlen, fordere eine klare Kennzeichnung statt Fakten zu erfinden.' },
         { role: "user", content: JSON.stringify({ task: String(task).slice(0, 5000), draft: draft.slice(0, 10000), reports: usable.map(x => ({ role: x.title, output: x.output.slice(0, 2200) })) }) }
-      ], 650);
+      ], 650, "reviewer");
       const verdict = parseJson(review);
       const issues = Array.isArray(verdict.must_fix) ? verdict.must_fix.filter(x => typeof x === "string").slice(0, 8) : [];
       const score = Number(verdict.score);
