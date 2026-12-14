@@ -47,6 +47,16 @@ Example generation request:
 { "platform": "tiktok", "niche": "aesthetic travel destinations", "objective": "growth", "language": "de", "audience": "travel-curious 18-34", "tone": "cinematic, surprising", "duration_seconds": 25 }
 ```
 
+## Multi-provider model routing (optional)
+
+NEXUS keeps Cloudflare Workers AI as its default provider. When separately configured, the agent router can send code-building/refinement tasks to Anthropic and orchestration/review tasks to OpenAI, with provider fallback to the configured alternative or Workers AI.
+
+Configure these Worker secrets/variables to enable external providers:
+- Secret `ANTHROPIC_API_KEY` and variable `NEXUS_ANTHROPIC_MODEL` (for example, a currently supported Claude API model ID).
+- Secret `OPENAI_API_KEY` and variable `NEXUS_OPENAI_MODEL` (for example, a currently supported OpenAI API model ID).
+
+API usage is billed separately by Anthropic/OpenAI. A Claude Pro or ChatGPT subscription does **not** include API credits and cannot be used as an API key. Leave either provider unconfigured to keep using Workers AI without additional provider charges. Never commit API keys to the repository.
+
 ## Stack
 
 - Cloudflare Workers
