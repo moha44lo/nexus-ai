@@ -1,20 +1,13 @@
 {
-  "name": "nexus-ai",
-  "version": "4.0.0",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "db:init:local": "wrangler d1 execute nexus --local --file=./schema.sql",
-    "db:init:remote": "wrangler d1 execute nexus --remote --file=./schema.sql",
-    "check": "node --check src/index.js && node --check src/runtime-errors.js && node --check src/quality-control.js && node --check src/model-output.js && node --check src/orchestrator.js && node --check src/nexus-workflow.js && node --check src/skill-engine.js && node --check src/agent-runtime.js && node --check src/mcp-server.js && node --check src/social-autopilot.js && node --check src/social-publishing.js",
-    "test": "node --test"
+  "name":"nexus-ai", "version":"4.0.0", "private":true, "type":"module",
+  "scripts":{
+    "dev":"wrangler dev --local --config wrangler.local.jsonc --ip 127.0.0.1",
+    "local":"node scripts/local.mjs",
+    "deploy":"wrangler deploy",
+    "db:init:local":"wrangler d1 execute nexus-local --local --config wrangler.local.jsonc --file=./schema.sql && wrangler d1 execute nexus-local --local --config wrangler.local.jsonc --file=./migrations/0001_orbit.sql",
+    "db:init:remote":"wrangler d1 execute nexus --remote --file=./schema.sql",
+    "check":"node scripts/check.mjs", "test":"node --test"
   },
-  "dependencies": {
-    "@cloudflare/puppeteer": "^1.1.0"
-  },
-  "devDependencies": {
-    "wrangler": "^4.0.0"
-  }
+  "dependencies":{"@cloudflare/puppeteer":"^1.1.0"},
+  "devDependencies":{"wrangler":"^4.0.0"}
 }

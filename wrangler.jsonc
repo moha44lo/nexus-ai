@@ -1,20 +1,9 @@
 {
-  "name": "nexus-ai",
-  "main": "src/index.js",
-  "compatibility_date": "2026-11-02",
-  "compatibility_flags": ["nodejs_compat"],
-  "ai": { "binding": "AI" },
-  "browser": { "binding": "BROWSER" },
-  "d1_databases": [{
-    "binding": "DB",
-    "database_name": "nexus",
-    "database_id": "8c725381-e48d-414e-acd8-df5b3f82d5b5"
-  }],
-  "r2_buckets": [{ "binding": "SOCIAL_MEDIA", "bucket_name": "nexus-social-media" }],
-  "triggers": { "crons": ["*/5 * * * *"] },
-  "workflows": [{
-    "name": "nexus-core",
-    "binding": "NEXUS_CORE",
-    "class_name": "NEXUSWorkflow"
-  }]
+  "name":"nexus-ai", "main":"src/orbit-worker.js",
+  "compatibility_date":"2026-11-02", "compatibility_flags":["nodejs_compat"],
+  "assets":{"directory":"./public","binding":"ASSETS","run_worker_first":true},
+  "ai":{"binding":"AI"}, "browser":{"binding":"BROWSER"},
+  "d1_databases":[{"binding":"DB","database_name":"nexus","database_id":"8c725381-e48d-414e-acd8-df5b3f82d5b5"}],
+  "triggers":{"crons":["*/5 * * * *"]},
+  "workflows":[{"name":"nexus-core","binding":"NEXUS_CORE","class_name":"NEXUSWorkflow"}]
 }
